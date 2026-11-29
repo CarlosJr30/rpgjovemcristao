@@ -23,7 +23,7 @@
   background: #0e1a2bdb; box-shadow: 0 8px 28px #08111b4a; backdrop-filter: blur(8px);
 }
 .hint { top: 5.3rem; left: .85rem; max-width: min(23rem, calc(100% - 1.7rem)); margin: 0; padding: .42rem .65rem; font-size: .84rem; }
-.pad { position: absolute; bottom: .75rem; left: .65rem; display: grid; grid-template-columns: repeat(3, 2.85rem); gap: .18rem; touch-action: none; user-select: none; }
+.pad { position: absolute; bottom: max(.75rem, env(safe-area-inset-bottom)); left: .65rem; display: grid; grid-template-columns: repeat(3, 3.1rem); gap: .24rem; touch-action: none; user-select: none; }
 .pad button:first-child { grid-area: 1 / 2; }
 .pad button:nth-child(2) { grid-area: 2 / 1; }
 .pad button:nth-child(3) { grid-area: 2 / 2; }
@@ -31,7 +31,7 @@
 .scene button { min-height: 2.8rem; border: 1px solid #c8b28c; border-radius: .55rem; color: #fff6e5; background: #19283aeF; cursor: pointer; }
 .scene button:active { background: #66513b; }
 .scene button:focus-visible { outline: 2px solid #fff6e5; outline-offset: 2px; }
-.interact { position: absolute; right: .8rem; bottom: .8rem; padding: .4rem .8rem; }
+.scene .interact { position: absolute; right: .8rem; bottom: .8rem; min-height: 3.15rem; padding: .4rem .8rem; border-color: #f0d184; background: #f1d996; color: #29200f; font-weight: 750; box-shadow: 0 3px 14px #080e20aa; }
 .cinematic { left: 50%; bottom: 1rem; width: min(38rem, calc(100% - 1.25rem)); transform: translateX(-50%); padding: .8rem 1rem; text-align: center; }
 .cinematic p { margin: .3rem 0 .7rem; font-size: clamp(1rem, 2.5vw, 1.2rem); line-height: 1.45; }
 @media (pointer: fine) { .pad { opacity: .78; } .pad:focus-within, .pad:hover { opacity: 1; } }
@@ -39,6 +39,7 @@
   .scene { height: clamp(25rem, 60svh, 36rem); }
   .cinematic { bottom: .7rem; }
   .cinematic p { font-size: .98rem; }
-  .interact { max-width: 8rem; bottom: 5rem; }
+  .pad { bottom: clamp(4.8rem, 10vh, 5.8rem); left: .55rem; grid-template-columns: repeat(3, 3.15rem); }
+  .scene .interact { max-width: 9rem; min-height: 3.25rem; bottom: clamp(4.8rem, 10vh, 5.8rem); right: .55rem; }
 }
 @media (prefers-reduced-motion: reduce) { .title { transition: none; } }

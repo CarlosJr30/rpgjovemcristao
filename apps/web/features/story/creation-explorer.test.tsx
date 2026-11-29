@@ -95,6 +95,7 @@ test('opens day one directly in the local demonstration without claiming officia
   render(<CreationExplorerView traveler={traveler} />);
   expect(screen.getByRole('heading', { level: 1, name: /^Dia 1/ })).toBeInTheDocument();
   expect(screen.getByText(/sempre come\u00e7a no Dia 1/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
   const alternative = screen.getByRole('list', { name: 'Navegação acessível' });
   fireEvent.click(
     within(alternative).getByRole('button', { name: 'Marco da luz' }),
@@ -121,11 +122,27 @@ test('moves with desktop keyboard controls and exposes the real traveler avatar'
   expect(avatar).toHaveStyle({ top: '47%' });
 });
 
+test('HUD exposes day progress and panels close with Escape', () => {
+  render(<CreationExplorerView traveler={traveler} />);
+  const hud = screen.getByRole('navigation', { name: /Controles/ });
+  expect(hud).toHaveTextContent(/Dia 1.*Luz e trevas/);
+  expect(hud).toHaveTextContent('0/1 marcos');
+
+  const objectives = screen.getByRole('button', { name: 'Objetivos' });
+  fireEvent.click(objectives);
+  expect(objectives).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getByRole('list', { name: 'Navegação acessível' })).toBeVisible();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(screen.getByRole('button', { name: 'Objetivos' })).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('list', { name: 'Navegação acessível' })).not.toBeInTheDocument();
+});
+
 test('requires each day’s educational interaction and correct answer before advancing through all seven days', () => {
   const storageWrite = vi.spyOn(Storage.prototype, 'setItem');
   const view = render(
     <CreationExplorerView traveler={traveler} />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
   const list = within(
     screen.getByRole('list', { name: 'Navegação acessível' }),
   );
@@ -174,18 +191,18 @@ test('requires each day’s educational interaction and correct answer before ad
         const remaining = markers.length - markerIndex - 1;
         if (remaining)
           expect(
-            screen.getByText(new RegExp(`Faltam ${remaining} de 3 marcos\\.`)),
+            within(screen.getByRole('complementary')).getByText(new RegExp(`Faltam ${remaining} de 3 marcos\\.`)),
           ).toBeInTheDocument();
         else
           expect(
-            screen.getByText(/Desafio do Dia 3 disponível/),
+            within(screen.getByRole('complementary')).getByText(/Desafio do Dia 3 disponível/),
           ).toBeInTheDocument();
         if (markerIndex === 0) {
           fireEvent.click(
             list.getByRole('button', { name: `${marker} · Visitado` }),
           );
           expect(
-            screen.getByText(/Faltam 2 de 3 marcos\./),
+            within(screen.getByRole('complementary')).getByText(/Faltam 2 de 3 marcos\./),
           ).toBeInTheDocument();
           expect(list.getByRole('button', { name: 'Terra · Visitado' })).toBeInTheDocument();
         }
@@ -350,7 +367,12 @@ test('requires each day’s educational interaction and correct answer before ad
 }, 15_000);
 
 const accessibleMap = () =>
-  within(screen.getByRole('list', { name: /Navega.*acess.vel/ }));
+  within((() => {
+    const list = screen.queryByRole('list', { name: /Navega.*acess.vel/ });
+    if (list) return list;
+    fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
+    return screen.getByRole('list', { name: /Navega.*acess.vel/ });
+  })());
 
 const manifest = createHash('sha256').update(CREATION_MANIFEST).digest('hex');
 
@@ -645,6 +667,7 @@ test('keeps exploration open without enabling evaluation on an old backend or a 
   expect(await screen.findByRole('alert')).toHaveTextContent(/conexão/);
   expect(screen.getByRole('group', { name: /Exploração do Dia 1/ })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Objetivos' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/servidor ainda não informa/);
   fireEvent.click(accessibleMap().getByRole('button', { name: 'Marco da luz' }));
   expect(screen.queryByRole('button', { name: 'Conferir resposta' })).not.toBeInTheDocument();
@@ -683,6 +706,7 @@ test('retries a failed quiz submission with the same operation ID and keeps part
       remote={{ accountId: 'owner', initial, repository: repo }}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
   fireEvent.click(screen.getByRole('button', { name: /Abrir Harmonia/ }));
   fireEvent.click(await screen.findByRole('button', { name: /Abrir Quiz/ }));
   for (let index = 0; index < 5; index++) {
@@ -809,6 +833,7 @@ test('invalidates pending attempts on traveler change and clears a revoked open 
   view.rerender(
     <CheckpointExplorer accountId="owner" snapshot={other} repository={repo} />,
   );
+  fireEvent.click(await screen.findByRole('button', { name: 'Objetivos' }));
   fireEvent.click(
     await screen.findByRole('button', { name: /Abrir Harmonia/ }),
   );

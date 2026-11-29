@@ -383,7 +383,23 @@ export function CreationExplorerView({
     visited.includes(id),
   );
   const points = day.markers;
-  const nearby = points.find(({ point }) => pointIsNear(position, point));
+  const nearby = points.find(
+    ({ id, point }) => (!id || !visited.includes(id)) && pointIsNear(position, point),
+  );
+
+  useEffect(() => {
+    if (!diaryOpen && !section && !objectivesOpen) return;
+    const closePanels = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (diaryOpen) returnToDay.current = true;
+      if (diaryOpen) setDiaryOpen(false);
+      if (section) setSection(null);
+      if (objectivesOpen) setObjectivesOpen(false);
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', closePanels);
+    return () => window.removeEventListener('keydown', closePanels);
+  }, [diaryOpen, section, objectivesOpen]);
 
   function markSceneUnavailable(failedDay: number) {
     setUnavailable3DDays((current) => {
@@ -860,9 +876,11 @@ export function CreationExplorerView({
             tocar no chão. Perto de um marco, use E, Enter ou Interagir.
           </p>
           <div className={css.actions}>
-            <button onClick={interact}>Interagir</button>
+            <button className={css.touchInteract} onClick={interact}>
+              {nearby ? `Interagir · ${nearby.label}` : 'Interagir'}
+            </button>
             {nearby && (
-              <span className={css.nearby}>Ao alcance: {nearby.label}</span>
+              <span className={css.nearby} role="status">{nearby.label} ao alcance · E para interagir</span>
             )}
             <button type="button" onClick={() => setDiaryOpen(true)}>
               Abrir Diário Bíblico
@@ -870,7 +888,7 @@ export function CreationExplorerView({
           </div>
           </>}
         </section>
-        <aside className={css.panel} hidden={!objectivesOpen}>
+        <aside id="creation-objectives" className={css.panel} hidden={!objectivesOpen}>
             <h2>Objetivo do dia</h2>
           <p className={css.objective} role="status">
             {message}
@@ -1028,8 +1046,13 @@ export function CreationExplorerView({
       {!diaryOpen && section === null && (
         <nav className={css.gameHud} aria-label="Controles da exploração">
           <Link href="/journey">← Jornada</Link>
-          <span>Dia {dayNumber} · {day.reference}</span>
-          <button type="button" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
+          <span className={css.hudInfo}>
+            <strong>Dia {dayNumber} — {day.title}</strong>
+            <small>{day.reference} · {visited.length}/{points.length} marcos</small>
+            <small role="status" aria-live="polite">{nearby ? `${nearby.label} ao alcance · E para interagir` : message}</small>
+          </span>
+          {nearby && <span className={css.hudPrompt} role="status" aria-live="polite">E — Interagir: {nearby.label}</span>}
+          <button type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
             {objectivesOpen ? 'Fechar objetivos' : 'Objetivos'}
           </button>
           <button type="button" onClick={() => setDiaryOpen(true)}>Diário</button>

@@ -202,6 +202,7 @@ export default function CreationDays3D({
       aria-label={`Exploração 3D do Dia ${dayNumber}`} aria-describedby={`creation-day-${dayNumber}-controls`}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
         if (event.altKey || event.metaKey || event.ctrlKey) return;
         if (movement.has(key)) { event.preventDefault(); keys.current.add(key); }
@@ -213,8 +214,8 @@ export default function CreationDays3D({
         <small>{CREATION_DAY_SCENES[dayNumber].source} · Representação artística</small>
         <h2>Dia {dayNumber} — {title}</h2>
       </header>
-      <p className={css.hint}>
-        {activeMarker ? 'Observe a sequência bíblica.' : nearMarker ? `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
+      <p className={css.hint} role="status" aria-live="polite">
+        {activeMarker ? 'Observe a sequência bíblica.' : nearMarker ? `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance · E — Interagir.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
       </p>
       <span id={`creation-day-${dayNumber}-controls`} hidden>Use WASD, as setas ou os controles de toque. Pressione E ao alcançar um marco. Sequência baseada em {reference}; representação artística sem retratar Deus.</span>
       {activeMarker ? (
