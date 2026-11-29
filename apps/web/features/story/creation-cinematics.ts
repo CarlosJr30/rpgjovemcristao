@@ -11,6 +11,7 @@ export type CinematicState = 'exploring' | 'preparing' | 'playing' | 'paused' | 
 export type CinematicSequence = CreationNarrationSequence & {
   /** Ordered by time. Effects are played once per presentation. */
   effects?: readonly { at: number; effect: SoundEffect }[];
+  completesObservation?: boolean;
 };
 
 type Presentation = {
@@ -108,8 +109,24 @@ export class CreationCinematics {
     return true;
   }
 
-  skip() {
-    if (this.state === 'playing' || this.state === 'paused') this.beginRestore('skipped');
+  skip(immediate = false) {
+    if (immediate && this.state === 'restoring') {
+      this.completeReturn('skipped');
+      return;
+    }
+    if (this.state !== 'playing' && this.state !== 'paused') return;
+    this.beginRestore('skipped');
+    if (immediate) this.completeReturn('skipped');
+  }
+
+  private completeReturn(result: CinematicResult) {
+    try {
+      this.run?.view.restore(1, result);
+    } catch {
+      this.cancel();
+      return;
+    }
+    this.end(result);
   }
 
   private beginRestore(result: CinematicResult) {

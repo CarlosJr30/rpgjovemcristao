@@ -5,7 +5,7 @@ import { DEFAULT_APPEARANCE } from '../journey/domain/traveler';
 import { CreationAvatarMotion } from './creation-avatar-motion';
 import { CreationCamera } from './creation-camera';
 import { CreationCinematics } from './creation-cinematics';
-import { createDayOnePresentation, DAY_ONE_CINEMATIC } from './creation-day-one-cinematic';
+import { createDayOneOpeningGate, createDayOnePresentation, DAY_ONE_CINEMATIC, DAY_ONE_OPENING } from './creation-day-one-cinematic';
 import { buildDayOneWorld, LIGHT_MARKER_Z } from './creation-day-one-world';
 
 const cleanups: Array<() => void> = [];
@@ -14,7 +14,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function pilot(reduced = false) {
+function pilot(reduced = false, sequence = DAY_ONE_CINEMATIC) {
   const world = buildDayOneWorld(DEFAULT_APPEARANCE, undefined, true);
   world.avatar.position.set(0.5, 0, LIGHT_MARKER_Z + 2);
   world.avatar.rotation.y = Math.PI;
@@ -26,18 +26,19 @@ function pilot(reduced = false) {
   const explorationPose = camera.position.clone();
   const motion = new CreationAvatarMotion(world.torso, world.arms, world.legs, world.cloak);
   const engine = new CreationCinematics();
-  const presentation = createDayOnePresentation(world, orbit, motion, reduced);
+  const presentation = createDayOnePresentation(world, orbit, motion, reduced, sequence);
   const end = vi.fn();
   const restore = vi.spyOn(presentation, 'restore');
   const effect = vi.spyOn(gameAudio, 'playEffect').mockImplementation(() => {});
   const ambient = world.scene.children.find((object) => object instanceof T.HemisphereLight) as T.HemisphereLight;
   const initialLight = ambient.intensity;
   cleanups.push(() => { engine.cancel(false); world.dispose(); });
-  expect(engine.start(DAY_ONE_CINEMATIC, { ...presentation, end }, false, 0.8)).toBe(true);
+  const start = vi.fn(() => engine.start(sequence, { ...presentation, end }, false, 0.8));
   const advance = (seconds: number) => {
     for (let frame = 0; frame < seconds * 20; frame++) engine.tick(0.05);
   };
-  return { engine, world, camera, explorationPose, ambient, initialLight, end, restore, effect, advance };
+  if (sequence !== DAY_ONE_OPENING) expect(start()).toBe(true);
+  return { engine, world, camera, explorationPose, ambient, initialLight, end, restore, effect, advance, start };
 }
 
 test('Day 1 shares time across captions, pose, camera and lighting, then returns to exploration once', () => {
@@ -93,4 +94,39 @@ test('cancelling during a return restores immediately and silent teardown discar
   expect(p.restore).toHaveBeenLastCalledWith(1, 'cancelled');
   expect(p.ambient.intensity).toBe(p.initialLight);
   expect(p.end).not.toHaveBeenCalled();
+});
+
+test('opening starts once after readiness and immediately restores exploration when skipped', () => {
+  const p = pilot(false, DAY_ONE_OPENING);
+  const gate = createDayOneOpeningGate();
+  const unlockControls = () => !p.engine.active;
+
+  expect(gate(false, p.start)).toBe(false);
+  expect(p.start).not.toHaveBeenCalled();
+  expect(gate(true, p.start)).toBe(true);
+  expect(unlockControls()).toBe(false);
+  p.advance(1);
+  expect(p.engine.captionIndex).toBe(0);
+  expect(p.camera.position.equals(p.explorationPose)).toBe(false);
+  expect(p.ambient.intensity).toBe(p.initialLight);
+
+  p.engine.skip(true);
+  expect(unlockControls()).toBe(true);
+  expect(p.camera.position.distanceTo(p.explorationPose)).toBeLessThan(0.00001);
+  expect(p.end).toHaveBeenCalledExactlyOnceWith('skipped');
+  expect(gate(true, p.start)).toBe(false);
+  expect(p.start).toHaveBeenCalledTimes(1);
+  expect(p.effect).not.toHaveBeenCalled();
+});
+
+test('a fresh reduced-motion entry finishes the opening without lighting the scene', () => {
+  const p = pilot(true, DAY_ONE_OPENING);
+  expect(createDayOneOpeningGate()(true, p.start)).toBe(true);
+  p.advance(2.5);
+  expect(p.engine.captionIndex).toBe(0);
+  expect(p.camera.position.equals(p.explorationPose)).toBe(true);
+  p.advance(1);
+  expect(p.engine.active).toBe(false);
+  expect(p.ambient.intensity).toBe(p.initialLight);
+  expect(p.end).toHaveBeenCalledExactlyOnceWith('finished');
 });

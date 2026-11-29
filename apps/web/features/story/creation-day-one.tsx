@@ -5,8 +5,8 @@ import * as T from 'three';
 import type { Appearance, AvatarConfig } from '../journey/domain/traveler';
 import { CreationAvatarMotion } from './creation-avatar-motion';
 import { CreationCamera } from './creation-camera';
-import { CreationCinematics, type CinematicResult, type CinematicState } from './creation-cinematics';
-import { createDayOnePresentation, DAY_ONE_CINEMATIC } from './creation-day-one-cinematic';
+import { CreationCinematics, type CinematicResult, type CinematicSequence, type CinematicState } from './creation-cinematics';
+import { createDayOneOpeningGate, createDayOnePresentation, DAY_ONE_CINEMATIC, DAY_ONE_OPENING } from './creation-day-one-cinematic';
 import { buildDayOneWorld, LIGHT_MARKER_Z } from './creation-day-one-world';
 import { CreationMovementController, moveCreationTraveler } from './creation-movement';
 import css from './creation-day-one.module.css';
@@ -39,6 +39,7 @@ export default function CreationDayOne({
   const interactionHeld = useRef(false);
   const cameraControl = useRef<CreationCamera | null>(null);
   const [cinematic] = useState(() => new CreationCinematics());
+  const [tryOpening] = useState(createDayOneOpeningGate);
   const { narration } = cinematic;
   const startPresentation = useRef<((voice: boolean, volume: number) => boolean) | null>(null);
   const [mobileRunning, setMobileRunning] = useState(false);
@@ -47,6 +48,7 @@ export default function CreationDayOne({
   const [captionsVisible, setCaptionsVisible] = useState(true);
   const [audioSettingsOpen, setAudioSettingsOpen] = useState(false);
   const [cinematicState, setCinematicState] = useState<CinematicState>('exploring');
+  const [activeSequence, setActiveSequence] = useState<CinematicSequence>();
   const [near, setNear] = useState(false);
   const [caption, setCaption] = useState(0);
   const clearMovementInput = useCallback(() => {
@@ -59,20 +61,19 @@ export default function CreationDayOne({
   }, [clearMovementInput]);
   const beginObservation = () => {
     if (completed || !startPresentation.current?.(narrationEnabled, narrationVolume)) return false;
-    clearMovementInput();
-    setMobileRunning(false);
-    setCinematicState(cinematic.state);
-    setCaption(0);
     onStart();
     viewport.current?.focus({ preventScroll: true });
     return true;
   };
   useImperativeHandle(cinematicRef, () => beginObservation);
-  const finish = useEffectEvent((result: CinematicResult) => {
+  const finish = useEffectEvent((result: CinematicResult, sequence: CinematicSequence) => {
     setCinematicState('exploring');
-    if (result === 'finished') onComplete();
-    else onCancel();
-    viewport.current?.focus({ preventScroll: true });
+    setActiveSequence(undefined);
+    if (sequence.completesObservation) {
+      if (result === 'finished') onComplete();
+      else onCancel();
+      viewport.current?.focus({ preventScroll: true });
+    }
   });
   const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
@@ -123,10 +124,10 @@ export default function CreationDayOne({
     let last = 0;
     let close = false;
     let lastCaption = 0;
-    let lastState: CinematicState = 'exploring';
+    let lastState: CinematicState | undefined;
     let requestHandled = false;
     let lightRevealed = false;
-    let pendingResult: CinematicResult | undefined;
+    let pendingResult: { result: CinematicResult; sequence: CinematicSequence } | undefined;
     let lastLight = -1;
     let visible = false;
     let quality = 1;
@@ -210,21 +211,33 @@ export default function CreationDayOne({
     }
     document.addEventListener('visibilitychange', syncVisibility);
     fitViewport();
-    startPresentation.current = (voice, volume) => {
+    function startSequence(sequence: CinematicSequence, voice: boolean, volume: number) {
       if (cinematic.active || !visible || document.hidden) return false;
-      const presentation = createDayOnePresentation(world, thirdPersonCamera, avatarMotion, reduced.matches);
-      requestHandled = true;
+      const presentation = createDayOnePresentation(world, thirdPersonCamera, avatarMotion, reduced.matches, sequence);
+      if (sequence.completesObservation) requestHandled = true;
       endCameraDrag();
       clearMovementInput();
-      return cinematic.start(DAY_ONE_CINEMATIC, {
+      const started = cinematic.start(sequence, {
         ...presentation,
         end(result) {
-          lightRevealed = result === 'finished';
-          lastLight = Number(lightRevealed);
+          if (sequence.completesObservation) lightRevealed = result === 'finished';
+          lastLight = -1;
           clearInput();
-          pendingResult = result;
+          pendingResult = { result, sequence };
         },
-      }, voice, volume);
+      }, sequence.completesObservation === true && voice, volume);
+      if (started) {
+        setMobileRunning(false);
+        setActiveSequence(sequence);
+        setCinematicState(cinematic.state);
+        setCaption(0);
+      }
+      return started;
+    }
+    const startOpening = () => startSequence(DAY_ONE_OPENING, false, 0);
+    startPresentation.current = (voice, volume) => {
+      if (container.dataset.ready !== 'true') return false;
+      return startSequence(DAY_ONE_CINEMATIC, voice, volume);
     };
     renderer.setAnimationLoop((now) => {
       if (!visible || document.hidden) {
@@ -314,11 +327,12 @@ export default function CreationDayOne({
         return;
       }
       if (pendingResult) {
-        const result = pendingResult;
+        const { result, sequence } = pendingResult;
         pendingResult = undefined;
-        finish(result);
+        finish(result, sequence);
       }
       if (!container.dataset.ready) container.dataset.ready = 'true';
+      tryOpening(!completed && !playing && !cinematic.active, startOpening);
     });
     viewport.current?.focus({ preventScroll: true });
     return () => {
@@ -344,8 +358,10 @@ export default function CreationDayOne({
       renderer.domElement.remove();
       delete container.dataset.ready;
     };
-  }, [appearance, identity, clearInput, clearMovementInput, cinematic]);
+  }, [appearance, identity, clearInput, clearMovementInput, cinematic, tryOpening]);
 
+  const presenting = playing || cinematicState !== 'exploring';
+  const opening = activeSequence === DAY_ONE_OPENING;
   return (
     <div
       className={css.scene}
@@ -354,7 +370,7 @@ export default function CreationDayOne({
       role="group"
       aria-label="Exploração 3D do Dia 1"
       aria-describedby="creation-3d-controls"
-      data-presenting={playing}
+      data-presenting={presenting}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget &&
@@ -390,13 +406,13 @@ export default function CreationDayOne({
         className={css.recenter}
         aria-label="Recentralizar câmera atrás do Viajante"
         title="Recentralizar câmera"
-        hidden={playing}
+        hidden={presenting}
         onClick={() => {
           if (!cinematic.active) cameraControl.current?.recenter();
           viewport.current?.focus({ preventScroll: true });
         }}
       >Centralizar câmera</button>
-      <span className={css.cameraHint} hidden={playing} aria-hidden="true">Arraste o cenário para olhar ao redor</span>
+      <span className={css.cameraHint} hidden={presenting} aria-hidden="true">Arraste o cenário para olhar ao redor</span>
       <button
         type="button"
         className={css.audioTrigger}
@@ -448,36 +464,37 @@ export default function CreationDayOne({
           </label>
         </section>
       )}
-      <header className={css.title} data-playing={playing}>
+      <header className={css.title} data-playing={presenting && !opening}>
         <small>Gênesis 1:3–5 · Representação artística</small>
         <h2>Dia 1 — Luz e trevas</h2>
       </header>
       <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Shift ou o botão RUN acelera. Pressione E ao alcançar o marco.</span>
-      {playing ? (
+      {presenting ? (
         <div className={css.cinematicFooter}>
           {captionsVisible && cinematicState !== 'restoring' && (
             <div className={css.caption}>
               <small>Gênesis 1:3–5</small>
-              <p aria-live="polite">{DAY_ONE_CINEMATIC.captions[caption]?.text ?? ''}</p>
+              <p aria-live="polite">{(activeSequence ?? DAY_ONE_CINEMATIC).captions[caption]?.text ?? ''}</p>
             </div>
           )}
-          {cinematicState === 'restoring' ? (
+          {cinematicState === 'restoring' && !opening ? (
             <p className={css.captionActions} role="status">Voltando à exploração…</p>
           ) : (
             <div className={css.captionActions} role="group" aria-label="Controles da apresentação">
-              <button type="button" onClick={() => {
+              {!opening && <button type="button" onClick={() => {
                 cinematic.setPaused(cinematic.state !== 'paused');
                 setCinematicState(cinematic.state);
-              }}>{cinematicState === 'paused' ? 'Retomar apresentação' : 'Pausar apresentação'}</button>
-              <button type="button" onClick={() => {
+              }}>{cinematicState === 'paused' ? 'Retomar apresentação' : 'Pausar apresentação'}</button>}
+              {!opening && <button type="button" onClick={() => {
                 if (!cinematic.repeat()) return;
                 setCinematicState(cinematic.state);
                 setCaption(0);
-              }}>Repetir trecho</button>
+              }}>Repetir trecho</button>}
               <button type="button" onClick={() => {
-                cinematic.skip();
+                cinematic.skip(opening);
                 setCinematicState(cinematic.state);
-              }}>Pular apresentação</button>
+                if (opening) viewport.current?.focus({ preventScroll: true });
+              }}>{opening ? 'Pular abertura' : 'Pular apresentação'}</button>
             </div>
           )}
         </div>

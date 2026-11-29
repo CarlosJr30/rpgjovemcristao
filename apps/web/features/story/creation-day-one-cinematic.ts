@@ -9,14 +9,32 @@ const lightCue = DAY_ONE_LIGHT_NARRATION.captions[1].start;
 
 export const DAY_ONE_CINEMATIC: CinematicSequence = {
   ...DAY_ONE_LIGHT_NARRATION,
+  completesObservation: true,
   effects: [{ at: lightCue, effect: 'pickup_light' }],
 };
+
+export const DAY_ONE_OPENING: CinematicSequence = {
+  eventId: 'creation.day-1.opening',
+  duration: 3,
+  captions: [{ ...DAY_ONE_LIGHT_NARRATION.captions[0], end: 3 }],
+};
+
+/** Keep the gate for the lifetime of the entry, across renderer and effect restarts. */
+export function createDayOneOpeningGate() {
+  let attempted = false;
+  return (eligible: boolean, start: () => boolean) => {
+    if (attempted || !eligible) return false;
+    attempted = true;
+    return start();
+  };
+}
 
 export function createDayOnePresentation(
   world: ReturnType<typeof buildDayOneWorld>,
   camera: CreationCamera,
   motion: CreationAvatarMotion,
   reduced: boolean,
+  sequence: CinematicSequence = DAY_ONE_CINEMATIC,
 ) {
   const shot = new T.CubicBezierCurve3(
     new T.Vector3(0.2, 3.1, -5.2),
@@ -28,6 +46,7 @@ export function createDayOnePresentation(
   const target = new T.Vector3();
   const sweepPosition = new T.Vector3();
   const sweepTarget = new T.Vector3();
+  const opening = !sequence.completesObservation;
   let returnCamera: ReturnType<CreationCamera['capturePresentationReturn']> | undefined;
   let light = 0;
   let exitLight: number | undefined;
@@ -39,13 +58,24 @@ export function createDayOnePresentation(
     },
     frame(time: number, dt: number) {
       const actor = world.avatar.position;
+      if (opening) {
+        motion.update('idle', dt, reduced);
+        if (reduced) return;
+        const sweep = T.MathUtils.smoothstep(time / sequence.duration, 0, 1);
+        // Keep the traveler in the lower foreground as the view opens onto the dark shore.
+        position.set(actor.x + 1.8 - 3.2 * sweep, 3.5 + 1.3 * sweep, actor.z + 6.7);
+        target.set(actor.x - 0.75 + 1.25 * sweep, 1.85, actor.z - 5.8);
+        camera.present(position, target, dt);
+        return;
+      }
+
       const facing = Math.atan2(actor.x, actor.z - LIGHT_MARKER_Z);
       const angle = facing - world.avatar.rotation.y;
       const turn = reduced ? 1 : 1 - Math.exp(-dt * 7);
       world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * turn;
       motion.update('interact', dt, reduced, time);
 
-      const progress = time / DAY_ONE_CINEMATIC.duration;
+      const progress = time / sequence.duration;
       light = reduced ? Number(time >= lightCue) :
         0.19 * Math.min(time / lightCue, 1) + 0.81 * T.MathUtils.smoothstep(time, lightCue, 6.8);
       world.illuminate(light);
@@ -62,7 +92,11 @@ export function createDayOnePresentation(
       returnCamera?.(progress);
       exitLight ??= light;
       // Only a normally finished observation leaves the existing world lit.
-      world.illuminate(T.MathUtils.lerp(exitLight, result === 'finished' ? 1 : 0, progress));
+      world.illuminate(T.MathUtils.lerp(
+        exitLight,
+        result === 'finished' && sequence.completesObservation ? 1 : 0,
+        progress,
+      ));
     },
   };
 }
