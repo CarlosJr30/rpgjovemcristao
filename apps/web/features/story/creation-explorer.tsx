@@ -333,6 +333,7 @@ export function CreationExplorerView({
     'harmony' | 'quiz' | 'summary' | 'video' | 'finale' | null
   >(null);
   const [diaryOpen, setDiaryOpen] = useState(false);
+  const [objectivesOpen, setObjectivesOpen] = useState(false);
   const browserGraphics = useSyncExternalStore(
     subscribeToBrowser,
     browserGraphicsSnapshot,
@@ -766,11 +767,7 @@ export function CreationExplorerView({
                   }
                 }}
               />
-              <p className={css.controls}>Mova-se com WASD, setas ou os controles de toque. Use E ou o botão do marco para observar.</p>
-              <div className={css.actions}>
-                <Link href="/journey">Voltar à Jornada</Link>
-                <button type="button" onClick={() => setDiaryOpen(true)}>Abrir Diário Bíblico</button>
-              </div>
+              <p className={css.controls}>WASD ou setas para mover · E para interagir</p>
             </>
           ) : daysTwoToSeven3D ? (
             <>
@@ -797,11 +794,7 @@ export function CreationExplorerView({
                   }
                 }}
               />
-              <p className={css.controls}>Mova-se com WASD, setas ou os controles de toque. Aproxime-se dos marcos e pressione E para observar.</p>
-              <div className={css.actions}>
-                <Link href="/journey">Voltar à Jornada</Link>
-                <button type="button" onClick={() => setDiaryOpen(true)}>Abrir Diário Bíblico</button>
-              </div>
+              <p className={css.controls}>WASD ou setas para mover · E para interagir</p>
             </>
           ) : <>
           <div
@@ -877,7 +870,7 @@ export function CreationExplorerView({
           </div>
           </>}
         </section>
-        <aside className={css.panel}>
+        <aside className={css.panel} hidden={!objectivesOpen}>
             <h2>Objetivo do dia</h2>
           <p className={css.objective} role="status">
             {message}
@@ -1032,6 +1025,16 @@ export function CreationExplorerView({
           )}
         </aside>
       </div>
+      {!diaryOpen && section === null && (
+        <nav className={css.gameHud} aria-label="Controles da exploração">
+          <Link href="/journey">← Jornada</Link>
+          <span>Dia {dayNumber} · {day.reference}</span>
+          <button type="button" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
+            {objectivesOpen ? 'Fechar objetivos' : 'Objetivos'}
+          </button>
+          <button type="button" onClick={() => setDiaryOpen(true)}>Diário</button>
+        </nav>
+      )}
       {remote && pendingQuiz && (
         <div>
           <button type="button" onClick={resumeQuiz}>
