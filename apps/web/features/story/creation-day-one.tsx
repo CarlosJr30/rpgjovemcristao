@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as T from 'three';
 import type { Appearance, AvatarConfig } from '../journey/domain/traveler';
+import { CreationAvatarMotion } from './creation-avatar-motion';
 import { CreationCamera } from './creation-camera';
 import {
-  buildDayOneWorld, LIGHT_MARKER_Z, SEPARATION_SECONDS, walkDayOne,
+  buildDayOneWorld, LIGHT_MARKER_Z, SEPARATION_SECONDS,
 } from './creation-day-one-world';
+import { CreationMovementController, moveCreationTraveler } from './creation-movement';
 import css from './creation-day-one.module.css';
 
 const directions = [
@@ -38,14 +40,27 @@ export default function CreationDayOne({
   const viewport = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const touches = useRef(new Map<number, string>());
+  const interactionHeld = useRef(false);
   const cameraControl = useRef<CreationCamera | null>(null);
+  const [mobileRunning, setMobileRunning] = useState(false);
   const [near, setNear] = useState(false);
   const [caption, setCaption] = useState(0);
-  const finish = useEffectEvent(onComplete);
+  const completeObservation = () => {
+    onComplete();
+    requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
+  };
+  const finish = useEffectEvent(completeObservation);
   const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
-  const phase = useEffectEvent(() => ({ playing, completed }));
-  const clearInput = () => { keys.current.clear(); touches.current.clear(); };
+  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning }));
+  const clearMovementInput = useCallback(() => {
+    keys.current.clear();
+    touches.current.clear();
+  }, []);
+  const clearInput = useCallback(() => {
+    clearMovementInput();
+    interactionHeld.current = false;
+  }, [clearMovementInput]);
 
   useEffect(() => {
     const container = host.current!;
@@ -58,6 +73,9 @@ export default function CreationDayOne({
       return;
     }
     const compact = window.matchMedia('(pointer: coarse), (max-width: 640px)').matches;
+    const world = buildDayOneWorld(appearance, identity, compact);
+    const avatarMotion = new CreationAvatarMotion(world.torso, world.arms, world.legs, world.cloak);
+    const movementControl = new CreationMovementController();
     const pixelBudget = compact ? 860_000 : 2_073_600;
     const preferredRatio = Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.8);
     renderer.shadowMap.enabled = true;
@@ -65,7 +83,6 @@ export default function CreationDayOne({
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.domElement.setAttribute('aria-hidden', 'true');
     container.append(renderer.domElement);
-    const world = buildDayOneWorld(appearance, identity, compact);
     const camera = new T.PerspectiveCamera(49, 1, 0.1, 150);
     camera.position.set(0, 3.3, 13.5);
     const initialCameraFocus = new T.Vector3(0, 1.3, 5.75);
@@ -99,8 +116,6 @@ export default function CreationDayOne({
     let quality = 1;
     let frameTime = 16;
     let slowTime = 0;
-    let stride = 0;
-    let walkBlend = 0;
     let dragPointer: number | null = null;
     let previousPointerX = 0;
     let previousPointerY = 0;
@@ -180,7 +195,7 @@ export default function CreationDayOne({
           fitViewport();
         }
       }
-      const { playing, completed } = phase();
+      const { playing, completed, mobileRunning } = phase();
       const actor = world.avatar.position;
       const sequenceDuration = reduced.matches ? 2.4 : SEPARATION_SECONDS;
       if (playing && !done) {
@@ -209,24 +224,35 @@ export default function CreationDayOne({
       const down = (key: string) => keys.current.has(key) || held.includes(key);
       const dx = Number(down('d') || down('arrowright')) - Number(down('a') || down('arrowleft'));
       const dz = Number(down('s') || down('arrowdown')) - Number(down('w') || down('arrowup'));
-      const walking = !playing && (dx !== 0 || dz !== 0);
+      const movementState = movementControl.update(
+        dx,
+        dz,
+        down('shift') || mobileRunning,
+        playing,
+        !completed,
+        dt,
+      );
+      const { mode } = movementState;
+      const walking = mode === 'walk' || mode === 'run';
       if (walking) {
-        const next = walkDayOne(actor.x, actor.z, dx, dz, dt);
+        const next = moveCreationTraveler(
+          actor.x,
+          actor.z,
+          dx,
+          dz,
+          dt,
+          movementState.speedMultiplier,
+        );
         actor.set(next.x, 0, next.z);
         const facing = Math.atan2(-dx, -dz);
         const angle = facing - world.avatar.rotation.y;
-        world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 14));
+        world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 8));
+      } else if (mode === 'interact') {
+        const facing = Math.atan2(actor.x, actor.z - LIGHT_MARKER_Z);
+        const angle = facing - world.avatar.rotation.y;
+        world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 7));
       }
-      walkBlend = T.MathUtils.damp(walkBlend, walking && !reduced.matches ? 1 : 0, 9, dt);
-      stride += dt * (7 + walkBlend * 5);
-      world.legs.forEach((leg, index) => {
-        const swing = Math.sin(stride + index * Math.PI) * walkBlend;
-        leg.rotation.x = swing * 0.51;
-        world.arms[index].rotation.x = -swing * 0.36;
-      });
-      world.torso.position.y = reduced.matches ? 0 :
-        Math.abs(Math.sin(stride)) * walkBlend * 0.048 + Math.sin(time * 2.8) * (1 - walkBlend) * 0.017;
-      world.cloak.rotation.x = 0.14 + walkBlend * (0.13 + Math.sin(stride) * 0.045);
+      avatarMotion.update(mode, dt, reduced.matches);
       world.crystal.position.y = 1.28 + (reduced.matches ? 0 : Math.sin(time * 2.4) * 0.18);
       if (!reduced.matches) world.crystal.rotation.y = time * 0.72;
       const isNear = Math.hypot(actor.x, actor.z - LIGHT_MARKER_Z) < 2.6;
@@ -273,7 +299,7 @@ export default function CreationDayOne({
       renderer.domElement.remove();
       delete container.dataset.ready;
     };
-  }, [appearance, identity]);
+  }, [appearance, identity, clearInput]);
 
   return (
     <div
@@ -289,16 +315,27 @@ export default function CreationDayOne({
           (event.target as HTMLElement).closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
         if (event.altKey || event.metaKey || event.ctrlKey) return;
-        if (movement.has(key)) {
+        if (key === 'shift') {
+          event.preventDefault();
+          keys.current.add(key);
+        } else if (movement.has(key)) {
           event.preventDefault();
           keys.current.add(key);
         } else if (event.target === event.currentTarget && !event.repeat && near &&
-          !playing && !completed && (key === 'e' || key === 'enter')) {
+          !playing && !completed && !interactionHeld.current && (key === 'e' || key === 'enter')) {
           event.preventDefault();
+          interactionHeld.current = true;
+          setMobileRunning(false);
+          clearMovementInput();
           onStart();
+          requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
         }
       }}
-      onKeyUp={(event) => keys.current.delete(event.key.toLowerCase())}
+      onKeyUp={(event) => {
+        const key = event.key.toLowerCase();
+        keys.current.delete(key);
+        if (key === 'e' || key === 'enter') interactionHeld.current = false;
+      }}
     >
       <div ref={host} className={css.canvas} />
       <button
@@ -316,20 +353,20 @@ export default function CreationDayOne({
         <small>Gênesis 1:3–5 · Representação artística</small>
         <h2>Dia 1 — Luz e trevas</h2>
       </header>
-      <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Pressione E ao alcançar o marco.</span>
+      <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Shift ou o botão RUN acelera. Pressione E ao alcançar o marco.</span>
       {playing ? (
         <div className={css.caption}>
           <small>Gênesis 1:3–5</small>
           <p aria-live="polite">{captions[caption]}</p>
-          <button type="button" onClick={onComplete}>Voltar à exploração</button>
+          <button type="button" onClick={completeObservation}>Voltar à exploração</button>
         </div>
       ) : (
         <>
           <p className={css.hint} role="status" aria-live="polite" aria-atomic="true">
             {completed ? 'Luz e trevas separadas. Responda ao desafio.' :
-              near ? 'Ponto de observação percebido nesta sessão: Marco da luz ao alcance.' : 'Encontre o Marco da luz.'}
+              near ? 'Marco da luz ao alcance · E para observar · Shift corre.' : 'Encontre o Marco da luz · Shift corre.'}
           </p>
-          <div className={css.pad} aria-label="Controles de movimento">
+          <div className={css.pad} role="group" aria-label="Controles de movimento">
             {directions.map(({ key, symbol, label }) => (
               <button
                 type="button" key={key} aria-label={label}
@@ -342,8 +379,20 @@ export default function CreationDayOne({
                 onPointerCancel={(event) => touches.current.delete(event.pointerId)}
               >{symbol}</button>
             ))}
+            <button
+              type="button"
+              className={css.run}
+              aria-label={mobileRunning ? 'Desativar corrida' : 'Ativar corrida'}
+              aria-pressed={mobileRunning}
+              onClick={() => setMobileRunning((running) => !running)}
+            >{mobileRunning ? 'ON' : 'RUN'}</button>
           </div>
-          {near && !completed && <button className={css.interact} onClick={onStart}>Observar o marco · E</button>}
+          {near && !completed && <button className={css.interact} onClick={() => {
+            setMobileRunning(false);
+            clearMovementInput();
+            onStart();
+            requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
+          }}>Observar o marco · E</button>}
         </>
       )}
     </div>

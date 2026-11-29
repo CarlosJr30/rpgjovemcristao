@@ -6,9 +6,16 @@ import { addCreationWater } from './creation-scenery-shaders';
 export const LIGHT_MARKER_Z = -13;
 export const SEPARATION_SECONDS = 8;
 
-export function walkDayOne(x: number, z: number, dx: number, dz: number, dt: number) {
+export function walkDayOne(
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  dt: number,
+  speedMultiplier = 1,
+) {
   const length = Math.max(1, Math.hypot(dx, dz));
-  const speed = 5.2 * Math.min(dt, 0.05) / length;
+  const speed = 5.2 * T.MathUtils.clamp(speedMultiplier, 1, 1.45) * Math.min(dt, 0.05) / length;
   return {
     x: T.MathUtils.clamp(x + dx * speed, -3.8, 3.8),
     z: T.MathUtils.clamp(z + dz * speed, -16, 9),
