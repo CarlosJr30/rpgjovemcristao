@@ -56,12 +56,16 @@ export function buildCreationDaysWorld(
     }
   }
 
-  const animated: Array<{ object: T.Object3D; kind: 'bird' | 'fish' | 'plant' | 'orbit' | 'leg' | 'wing' | 'tail'; phase: number; baseY: number; baseX?: number; baseZ?: number }> = [];
+  const animated: Array<{ object: T.Object3D; kind: 'bird' | 'fish' | 'plant' | 'orbit' | 'leg' | 'wing' | 'tail' | 'animal'; phase: number; baseY: number; baseX?: number; baseZ?: number; speed?: number; movement?: number; baseRotationY?: number; revealBand?: 'aquatic' | 'aerial' }> = [];
   let celestial: T.Group | undefined;
   let stars: T.Points<T.BufferGeometry, T.PointsMaterial> | undefined;
   let solarLuminary: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
   let lunarLuminary: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
+  let aquaticLife: T.Group | undefined;
+  let aerialLife: T.Group | undefined;
+  let terrestrialLife: T.Group | undefined;
   let humanTableau: T.Group | undefined;
+  const humanityFigures: T.Group[] = [];
   const material = (color: string, roughness = 0.78, emissive?: string) => new T.MeshStandardMaterial({ color, roughness, ...(emissive ? { emissive, emissiveIntensity: 0.36 } : {}) });
   const addMesh = (geometry: T.BufferGeometry, color: string, position: [number, number, number], scale: [number, number, number] = [1, 1, 1], parent: T.Object3D = scene, roughness = 0.78, emissive?: string) => {
     const object = new T.Mesh(geometry, material(color, roughness, emissive));
@@ -148,23 +152,32 @@ export function buildCreationDaysWorld(
     scene.add(stars);
   }
   if (day === 5) {
+    aquaticLife = groupAt(0, 0, 0);
+    aquaticLife.name = 'creation-day-5-aquatic-life';
+    aquaticLife.scale.setScalar(.015);
+    aerialLife = groupAt(0, 0, 0);
+    aerialLife.name = 'creation-day-5-aerial-life';
+    aerialLife.scale.setScalar(.015);
     const body = new T.SphereGeometry(.26, 12, 8);
     const fin = new T.ConeGeometry(.24, .33, 3);
     for (let i = 0; i < (compact ? 12 : 20); i++) {
       const side = i % 2 ? -1 : 1;
-      const fish = groupAt(side * (4.45 + (i % 5) * .75), -.33 - (i % 3) * .09, -4 - Math.floor(i / 4) * 2.7);
+      const fish = groupAt(side * (4.45 + (i % 5) * .75), -.33 - (i % 3) * .09, -4 - Math.floor(i / 4) * 2.7, aquaticLife);
+      fish.scale.setScalar(.015);
       const color = i % 3 ? '#97d6cc' : '#e9a45a';
       addMesh(body, color, [0, 0, 0], [.78, .67, 1.67], fish, .28).castShadow = false;
       const tail = groupAt(0, 0, .37, fish);
       const blade = addMesh(fin, color, [0, 0, .15], [.32, 1, 1.3], tail);
       blade.rotation.x = -Math.PI / 2;
       blade.castShadow = false;
-      animated.push({ object: tail, kind: 'tail', phase: i * .6, baseY: 0 });
-      animated.push({ object: fish, kind: 'fish', phase: i * .48, baseY: fish.position.y, baseX: fish.position.x, baseZ: fish.position.z });
+      const phase = i * 1.13 + (i % 3) * .22;
+      animated.push({ object: tail, kind: 'tail', phase, baseY: 0, speed: .56 + (i % 5) * .055 });
+      animated.push({ object: fish, kind: 'fish', phase, baseY: fish.position.y, baseX: fish.position.x, baseZ: fish.position.z, speed: .56 + (i % 5) * .055, movement: .78 + (i % 4) * .11, revealBand: 'aquatic' });
     }
     const feathers = new T.SphereGeometry(1, 10, 6);
     for (let i = 0; i < (compact ? 6 : 10); i++) {
-      const bird = groupAt(-11 + i * 2.4, 3.6 + Math.sin(i * 1.4) * 1.1, -14 - (i % 3) * 4);
+      const bird = groupAt(-11 + i * 2.4, 3.6 + Math.sin(i * 1.4) * 1.1, -14 - (i % 3) * 4, aerialLife);
+      bird.scale.setScalar(.015);
       addMesh(feathers, '#eee7d9', [0, 0, 0], [.16, .14, .43], bird).castShadow = false;
       addMesh(fin, '#c59354', [0, .04, -.43], [.32, .73, .25], bird).rotation.x = -Math.PI / 2;
       for (const side of [-1, 1]) {
@@ -172,15 +185,18 @@ export function buildCreationDaysWorld(
         const plume = addMesh(feathers, '#cfcac0', [side * .48, 0, .13], [.56, .046, .22], wing);
         plume.rotation.y = side * -.24;
         plume.castShadow = false;
-        animated.push({ object: wing, kind: 'wing', phase: i * .72, baseY: side });
+        animated.push({ object: wing, kind: 'wing', phase: i * 1.07 + (i % 4) * .18, baseY: side, speed: .84 + (i % 4) * .045 });
       }
-      animated.push({ object: bird, kind: 'bird', phase: i * .72, baseY: bird.position.y, baseX: bird.position.x, baseZ: bird.position.z });
+      animated.push({ object: bird, kind: 'bird', phase: i * 1.07 + (i % 4) * .18, baseY: bird.position.y, baseX: bird.position.x, baseZ: bird.position.z, speed: .27 + (i % 4) * .035, movement: .82 + (i % 3) * .12, revealBand: 'aerial' });
     }
   }
   if (day === 6) {
+    terrestrialLife = groupAt(0, 0, 0);
+    terrestrialLife.name = 'creation-day-6-terrestrial-life';
     for (let i = 0; i < 7; i++) {
       const side = i % 2 ? -1 : 1;
-      const animal = groupAt(side * (3.5 + i % 3 * 1.65), 0, -5 - i * 2.65);
+      const animal = groupAt(side * (3.5 + i % 3 * 1.65), 0, -5 - i * 2.65, terrestrialLife);
+      animal.scale.setScalar(.015);
       animal.rotation.y = side * -.68;
       const color = ['#a6653f', '#765649', '#ceba94'][i % 3]!;
       addMesh(new T.SphereGeometry(.79, 16, 12), color, [0, .99, 0], [.75, .76, 1.47], animal);
@@ -201,11 +217,13 @@ export function buildCreationDaysWorld(
         const horn = addMesh(new T.ConeGeometry(.077, .53, 7), '#ddc498', [hornSide * .20, 2.20, -1.08], [1, 1, 1], animal);
         horn.rotation.z = hornSide * -.39;
       }
-      animated.push({ object: animal, kind: 'plant', phase: i * .7, baseY: 0 });
+      animated.push({ object: animal, kind: 'animal', phase: i * 1.31 + (i % 3) * .27, baseY: animal.position.y, baseRotationY: animal.rotation.y });
     }
     humanTableau = groupAt(0, 0, -15.8);
+    humanTableau.name = 'creation-day-6-humanity-tableau';
     for (let i = 0; i < 2; i++) {
       const figure = groupAt(i ? 2.85 : -2.85, 0, i * .52, humanTableau);
+      humanityFigures.push(figure);
       const cloth = i ? '#778e71' : '#bd8b5f';
       const skin = i ? '#87553d' : '#ae7752';
       const tunic = addMesh(new T.CylinderGeometry(.27, .48, 1.26, 14), cloth, [0, .72, 0], [1, 1, .64], figure);
@@ -218,7 +236,7 @@ export function buildCreationDaysWorld(
         arm.rotation.z = side * .22;
       }
       figure.rotation.y = i ? -.43 : .39;
-      figure.scale.setScalar(i ? 1.02 : 1.16);
+      figure.scale.setScalar((i ? 1.02 : 1.16) * .015);
     }
   }
   if (day === 7) {
@@ -276,11 +294,16 @@ export function buildCreationDaysWorld(
   const dayThreeWetGround = new T.Color('#728891');
   const dayThreeDryGround = new T.Color('#ffffff');
   const dayThreeDryFog = new T.Color('#b8c4a2');
+  const daySixSkyColor = scene.background instanceof T.Color ? scene.background.clone() : new T.Color(spec.sky);
+  const daySixWarmSky = new T.Color('#e4c59a');
+  const daySixWarmFog = new T.Color('#c6a27e');
+  const daySixSunColor = sun.color.clone();
+  const daySixWarmSun = new T.Color('#ffcf8f');
   let played = false;
   return {
     scene, avatar, torso, cloak, legs, arms, markerGroups,
     update(time: number, cinematic: number) {
-      sky.time.value = time;
+      sky.time.value = day === 5 ? time * (1 + T.MathUtils.smoothstep(cinematic || Number(played), .36, .96) * .08) : time;
       if (cinematic > 0) played = true;
       const reveal = cinematic || Number(played);
       if (day === 2) {
@@ -320,30 +343,57 @@ export function buildCreationDaysWorld(
         ambient.intensity = 1.2 - night * .24;
         sun.intensity = 2.6 - night * 1.35;
       }
-      if (humanTableau) {
-        const emergence = T.MathUtils.smoothstep(reveal, .35, .92);
-        humanTableau.scale.y = .74 + emergence * .26;
+      if (day === 5 && aquaticLife && aerialLife) {
+        const aquaticReveal = T.MathUtils.smoothstep(reveal, .02, .52);
+        if (water) water.surface.position.y = -.16 + Math.sin(time * .42) * (.004 + aquaticReveal * .012);
+      }
+      if (day === 6 && terrestrialLife && humanTableau) {
+        const faunaReveal = T.MathUtils.smoothstep(reveal, .02, .68);
+        const humanityReveal = T.MathUtils.smoothstep(reveal, .56, .99);
+        for (const animal of terrestrialLife.children) {
+          if (animal instanceof T.Group) animal.scale.setScalar(.015 + faunaReveal * .985);
+        }
+        humanityFigures.forEach((figure, index) => figure.scale.setScalar((index ? 1.02 : 1.16) * (.015 + humanityReveal * .985)));
+        if (scene.background instanceof T.Color) scene.background.copy(daySixSkyColor).lerp(daySixWarmSky, humanityReveal * .52);
+        fog.color.copy(dayColor).lerp(daySixWarmFog, humanityReveal * .48);
+        ambient.intensity = T.MathUtils.lerp(1.38, 1.52, humanityReveal);
+        sun.color.copy(daySixSunColor).lerp(daySixWarmSun, humanityReveal * .6);
       }
       if (vegetation && day === 7) {
         vegetation.crowns.rotation.z = Math.sin(time * .36) * .012;
       }
       for (const item of animated) {
+        if (item.revealBand) {
+          const progress = item.revealBand === 'aquatic'
+            ? T.MathUtils.smoothstep(reveal, .02, .52)
+            : T.MathUtils.smoothstep(reveal, .40, .94);
+          item.object.scale.setScalar(.015 + progress * .985);
+        }
         switch (item.kind) {
           case 'bird': {
-            const arc = time * .32 + item.phase;
-            item.object.position.set(item.baseX! + Math.sin(arc) * 3.4, item.baseY + Math.sin(arc * 2) * .57, item.baseZ! + Math.cos(arc) * 2.8);
-            item.object.rotation.set(.05, Math.atan2(-Math.cos(arc) * 3.4, Math.sin(arc) * 2.8), Math.sin(arc) * .16);
+            const arc = time * (item.speed ?? .32) + item.phase;
+            const movement = item.movement ?? 1;
+            item.object.position.set(item.baseX! + Math.sin(arc) * 3.4 * movement, item.baseY + Math.sin(arc * 2) * .57 * movement, item.baseZ! + Math.cos(arc) * 2.8 * movement);
+            item.object.rotation.set(.05, Math.atan2(-Math.cos(arc) * 3.4, Math.sin(arc) * 2.8), Math.sin(arc) * .16 * movement);
             break;
           }
           case 'fish': {
-            const arc = time * .69 + item.phase;
-            item.object.position.set(item.baseX! + Math.sin(arc) * .82, item.baseY + Math.sin(arc * 2) * .09, item.baseZ! + Math.cos(arc) * 1.65);
+            const arc = time * (item.speed ?? .69) + item.phase;
+            const movement = item.movement ?? 1;
+            item.object.position.set(item.baseX! + Math.sin(arc) * .82 * movement, item.baseY + Math.sin(arc * 2) * .09 * movement, item.baseZ! + Math.cos(arc) * 1.65 * movement);
             item.object.rotation.y = Math.atan2(-Math.cos(arc) * .82, Math.sin(arc) * 1.65);
             break;
           }
-          case 'wing': item.object.rotation.z = item.baseY * Math.sin(time * 5.4 + item.phase) * .54; break;
-          case 'tail': item.object.rotation.y = Math.sin(time * 8.5 + item.phase) * .37; break;
+          case 'wing': item.object.rotation.z = item.baseY * Math.sin(time * 5.4 * (item.speed ?? 1) + item.phase) * .54; break;
+          case 'tail': item.object.rotation.y = Math.sin(time * 8.5 * (item.speed ?? 1) + item.phase) * .37; break;
           case 'leg': item.object.rotation.x = Math.sin(time * 2.2 + item.phase) * .10; break;
+          case 'animal': {
+            const sway = Math.sin(time * .48 + item.phase);
+            item.object.position.y = item.baseY + Math.abs(sway) * .024;
+            item.object.rotation.y = item.baseRotationY! + sway * .018;
+            item.object.scale.setScalar(.015 + T.MathUtils.smoothstep(reveal, .02, .68) * .985);
+            break;
+          }
           case 'plant': item.object.rotation.z = Math.sin(time * 1.15 + item.phase) * .018; break;
           case 'orbit': item.object.rotation.y = time * .18 + item.phase; break;
         }

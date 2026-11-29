@@ -153,7 +153,7 @@ export default function CreationDays3D({
         setNearMarker(closest || undefined);
         if (closest) observe(closest);
       }
-      const reducedMotionSequence = reducedMotion.matches && [2, 3, 4].includes(dayNumber);
+      const reducedMotionSequence = reducedMotion.matches && [2, 3, 4, 5, 6].includes(dayNumber);
       const cinematicDuration = reducedMotionSequence ? 2400 : 7200;
       const elapsedCinematic = isCinematic ? now - isCinematic.started : 0;
       const cinematicProgress = isCinematic ? Math.min(1, elapsedCinematic / cinematicDuration) : 0;
@@ -245,7 +245,7 @@ export default function CreationDays3D({
           <small>{CREATION_DAY_SCENES[dayNumber].source}</small>
           <p aria-live="polite">{beats[dayNumber]![caption]}</p>
           <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
-            {caption < 2 ? 'Continuar sequência' : [2, 3, 4].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
+            {caption < 2 ? 'Continuar sequência' : [2, 3, 4, 5, 6].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
           </button>
         </div>
       ) : (
