@@ -134,19 +134,24 @@ export default function CreationDayOne({
       }
       const { playing, completed } = phase();
       const actor = world.avatar.position;
+      const sequenceDuration = reduced.matches ? 2.4 : SEPARATION_SECONDS;
       if (playing && !done) {
         elapsed += dt;
-        const next = elapsed >= 5 ? 2 : elapsed >= 2 ? 1 : 0;
+        const next = reduced.matches
+          ? 2
+          : elapsed >= 5 ? 2 : elapsed >= 2 ? 1 : 0;
         if (next !== lastCaption) {
           lastCaption = next;
           setCaption(next);
         }
-        if (elapsed >= SEPARATION_SECONDS) {
+        if (elapsed >= sequenceDuration) {
           done = true;
           finish();
         }
       }
-      const lit = completed ? 1 : Math.min(1, elapsed / SEPARATION_SECONDS);
+      const lit = completed || (playing && reduced.matches)
+        ? 1
+        : Math.min(1, elapsed / SEPARATION_SECONDS);
       if (lit !== lastLight) {
         world.illuminate(lit);
         lastLight = lit;
@@ -247,7 +252,7 @@ export default function CreationDayOne({
         <div className={css.caption}>
           <small>Gênesis 1:3–5</small>
           <p aria-live="polite">{captions[caption]}</p>
-          <button type="button" onClick={onComplete}>Ir para a pergunta</button>
+          <button type="button" onClick={onComplete}>Voltar à exploração</button>
         </div>
       ) : (
         <>

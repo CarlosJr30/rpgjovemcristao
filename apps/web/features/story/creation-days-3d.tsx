@@ -153,23 +153,30 @@ export default function CreationDays3D({
         setNearMarker(closest || undefined);
         if (closest) observe(closest);
       }
-      const cinematicProgress = isCinematic ? Math.min(1, (now - isCinematic.started) / 7200) : 0;
-      world.update(reducedMotion.matches ? 0 : time, cinematicProgress);
+      const cinematicDuration = dayNumber === 2 && reducedMotion.matches ? 2400 : 7200;
+      const elapsedCinematic = isCinematic ? now - isCinematic.started : 0;
+      const cinematicProgress = isCinematic ? Math.min(1, elapsedCinematic / cinematicDuration) : 0;
+      const visualProgress = dayNumber === 2 && reducedMotion.matches && isCinematic
+        ? 1
+        : cinematicProgress;
+      world.update(reducedMotion.matches ? 0 : time, visualProgress);
       desired.set(actor.x * 0.9 + 0.4, 3.05, actor.z + (compact ? 5.8 : 5.3));
       look.set(actor.x * 0.8, 1.2, actor.z - 3.2);
       if (isCinematic) {
-        cinematicShot.getPoint(T.MathUtils.smoothstep(cinematicProgress, 0.04, 0.96), desired);
-        look.set(0, 2.2, -13);
-        if (dayNumber === 4) {
-          const reveal = T.MathUtils.smoothstep(cinematicProgress, 0, .32);
-          desired.z = T.MathUtils.lerp(desired.z, -5.4, reveal);
-          look.set(0, T.MathUtils.lerp(2.2, 9.4, reveal), -28);
-        } else if (dayNumber === 5) {
-          look.set(4.4, 2.5, -24);
+        if (!(dayNumber === 2 && reducedMotion.matches)) {
+          cinematicShot.getPoint(T.MathUtils.smoothstep(cinematicProgress, 0.04, 0.96), desired);
+          look.set(0, 2.2, -13);
+          if (dayNumber === 4) {
+            const reveal = T.MathUtils.smoothstep(cinematicProgress, 0, .32);
+            desired.z = T.MathUtils.lerp(desired.z, -5.4, reveal);
+            look.set(0, T.MathUtils.lerp(2.2, 9.4, reveal), -28);
+          } else if (dayNumber === 5) {
+            look.set(4.4, 2.5, -24);
+          }
         }
-        const beat = Math.min(2, Math.floor(cinematicProgress * 3));
+        const beat = Math.min(2, Math.floor(elapsedCinematic / (cinematicDuration / 3)));
         setCaption((current) => current === beat ? current : beat);
-        if (cinematicProgress >= 1) {
+        if (elapsedCinematic >= cinematicDuration) {
           cinematic.current = null;
           setActiveMarker(undefined);
           complete(isCinematic.id);
@@ -232,7 +239,7 @@ export default function CreationDays3D({
           <small>{CREATION_DAY_SCENES[dayNumber].source}</small>
           <p aria-live="polite">{beats[dayNumber]![caption]}</p>
           <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
-            {caption < 2 ? 'Continuar sequência' : 'Ir para a pergunta'}
+            {caption < 2 ? 'Continuar sequência' : dayNumber === 2 ? 'Voltar à exploração' : 'Ir para a pergunta'}
           </button>
         </div>
       ) : (

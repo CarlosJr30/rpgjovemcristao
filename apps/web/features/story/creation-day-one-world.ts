@@ -197,6 +197,8 @@ export function buildDayOneWorld(appearance: Appearance, identity: AvatarConfig 
     water.time.value = time;
   }
 
+  illuminate(0);
+
   function dispose() {
     const geometries = new Set<T.BufferGeometry>();
     const materials = new Set<T.Material>();

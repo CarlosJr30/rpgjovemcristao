@@ -46,6 +46,7 @@ export function buildCreationDaysWorld(
   const sky = addCreationSky(scene, day, compact);
   const terrain = addCreationTerrain(scene, day, compact);
   const water = day === 2 || day === 3 || day === 5 ? addCreationWater(scene, day, compact) : undefined;
+  if (day === 2 && water) water.surface.position.y = 0.12;
   const vegetation = day === 3 || day >= 5 ? addCreationVegetation(scene, day as 3 | 5 | 6 | 7, compact) : undefined;
 
   const animated: Array<{ object: T.Object3D; kind: 'bird' | 'fish' | 'plant' | 'orbit' | 'leg' | 'wing' | 'tail'; phase: number; baseY: number; baseX?: number; baseZ?: number }> = [];
@@ -253,6 +254,7 @@ export function buildCreationDaysWorld(
   avatar.add(contact);
 
   const dayColor = fog.color.clone();
+  const firmamentColor = new T.Color('#b0d6e2');
   const nightColor = new T.Color('#464361');
   let played = false;
   return {
@@ -261,7 +263,14 @@ export function buildCreationDaysWorld(
       sky.time.value = time;
       if (cinematic > 0) played = true;
       const reveal = cinematic || Number(played);
-      if (day === 2) sky.phase.value = T.MathUtils.smoothstep(reveal, .08, .8);
+      if (day === 2) {
+        const separation = T.MathUtils.smoothstep(reveal, .08, .82);
+        sky.phase.value = separation;
+        if (water) water.surface.position.y = T.MathUtils.lerp(.12, -.16, separation);
+        fog.color.copy(dayColor).lerp(firmamentColor, separation);
+        ambient.intensity = T.MathUtils.lerp(.96, 1.38, separation);
+        sun.intensity = T.MathUtils.lerp(1.75, 2.6, separation);
+      }
       if (water) {
         water.time.value = time;
         if (day === 3) water.surface.position.y = -.16 - T.MathUtils.smoothstep(reveal, .02, .49) * .16;
