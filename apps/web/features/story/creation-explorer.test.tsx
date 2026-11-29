@@ -52,11 +52,21 @@ vi.mock('./creation-days-3d', () => ({
   default: ({
     dayNumber,
     onUnavailable,
+    onObserveMarker,
+    onCompleteMarker,
   }: {
     dayNumber: number;
     onUnavailable: () => void;
+    onObserveMarker: (id: string) => void;
+    onCompleteMarker: (id: string) => void;
   }) => (
     <div data-testid={`creation-3d-day-${dayNumber}`}>
+      <button type="button" onClick={() => onObserveMarker(`creation-day-${dayNumber}-marker-1`)}>
+        Emitir observação local Dia {dayNumber}
+      </button>
+      <button type="button" onClick={() => onCompleteMarker(`creation-day-${dayNumber}-marker-1`)}>
+        Concluir marco Dia {dayNumber}
+      </button>
       <button type="button" onClick={onUnavailable}>
         Simulate Day {dayNumber} renderer failure
       </button>
@@ -455,6 +465,52 @@ const makeRepository = () => ({
   submitDay: vi.fn(),
   submitHarmony: vi.fn(),
   submitQuiz: vi.fn(),
+});
+
+test('keeps local observations separate from marker completion and challenge access', async () => {
+  vi.stubGlobal('WebGL2RenderingContext', class WebGL2RenderingContext {});
+  const initial = { ...remoteSnapshot, completedDays: [1] };
+  const repo = makeRepository();
+
+  render(
+    <CreationExplorerView
+      traveler={traveler}
+      remote={{ accountId: 'owner', initial, repository: repo }}
+    />,
+  );
+
+  expect(await screen.findByTestId('creation-3d-day-2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
+  expect(screen.queryByRole('button', { name: 'Abrir desafio bíblico' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Emitir observação local Dia 2' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Emitir observação local Dia 2' }));
+  expect(await screen.findByRole('status', { name: 'Observações locais desta sessão' })).toHaveTextContent(
+    'Observações locais nesta sessão: 1 de 1. Elas não concluem marcos nem liberam a avaliação.',
+  );
+  expect(screen.queryByRole('button', { name: 'Abrir desafio bíblico' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Concluir marco Dia 2' }));
+  expect(await screen.findByRole('button', { name: 'Abrir desafio bíblico' })).toBeInTheDocument();
+});
+
+test('records a DOM fallback observation without completing its marker', () => {
+  render(<CreationExplorerView traveler={traveler} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Objetivos' }));
+  expect(screen.queryByRole('button', { name: 'Abrir desafio bíblico' })).not.toBeInTheDocument();
+
+  const map = screen.getByRole('group', { name: 'Exploração do Dia 1' });
+  for (const [key, count] of [['ArrowDown', 6], ['ArrowRight', 10], ['ArrowUp', 6]] as const) {
+    for (let step = 0; step < count; step += 1) {
+      fireEvent.keyDown(map, { key });
+      fireEvent.keyUp(map, { key });
+    }
+  }
+
+  expect(screen.getByRole('status', { name: 'Observações locais desta sessão' })).toHaveTextContent(
+    'Observações locais nesta sessão: 1 de 1.',
+  );
+  expect(screen.queryByRole('button', { name: 'Abrir desafio bíblico' })).not.toBeInTheDocument();
 });
 
 test('resumes at the first pending day and ignores an old traveler response', async () => {

@@ -22,12 +22,13 @@ const captions = [
 ];
 
 export default function CreationDayOne({
-  appearance, identity, playing, completed, onStart, onComplete, onUnavailable,
+  appearance, identity, playing, completed, onObserveMarker, onStart, onComplete, onUnavailable,
 }: {
   appearance: Appearance;
   identity?: AvatarConfig;
   playing: boolean;
   completed: boolean;
+  onObserveMarker: () => void;
   onStart: () => void;
   onComplete: () => void;
   onUnavailable: () => void;
@@ -39,6 +40,7 @@ export default function CreationDayOne({
   const [near, setNear] = useState(false);
   const [caption, setCaption] = useState(0);
   const finish = useEffectEvent(onComplete);
+  const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
   const phase = useEffectEvent(() => ({ playing, completed }));
   const clearInput = () => { keys.current.clear(); touches.current.clear(); };
@@ -178,6 +180,7 @@ export default function CreationDayOne({
       if (isNear !== close) {
         close = isNear;
         setNear(close);
+        if (close) observe();
       }
       desired.set(actor.x * 0.90 + 0.46, 3.1, actor.z + (compact ? 5.4 : 5.1));
       look.set(actor.x * 0.84, 1.26, actor.z - 3.7);
@@ -248,9 +251,9 @@ export default function CreationDayOne({
         </div>
       ) : (
         <>
-          <p className={css.hint}>
+          <p className={css.hint} role="status" aria-live="polite" aria-atomic="true">
             {completed ? 'Luz e trevas separadas. Responda ao desafio.' :
-              near ? 'Marco da luz ao alcance.' : 'Encontre o Marco da luz.'}
+              near ? 'Ponto de observação percebido nesta sessão: Marco da luz ao alcance.' : 'Encontre o Marco da luz.'}
           </p>
           <div className={css.pad} aria-label="Controles de movimento">
             {directions.map(({ key, symbol, label }) => (

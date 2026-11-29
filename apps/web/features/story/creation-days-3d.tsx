@@ -25,8 +25,8 @@ const directions = [
 const movement = new Set(['w', 'a', 's', 'd', ...directions.map(({ key }) => key)]);
 
 export default function CreationDays3D({
-  dayNumber, title, reference, markers, appearance, identity, completedMarkers, requestedMarker,
-  onCompleteMarker, onUnavailable,
+  dayNumber, title, reference, markers, appearance, identity, completedMarkers,
+  observedMarkerIds, requestedMarker, onObserveMarker, onCompleteMarker, onUnavailable,
 }: {
   dayNumber: 2 | 3 | 4 | 5 | 6 | 7;
   title: string;
@@ -35,7 +35,9 @@ export default function CreationDays3D({
   appearance: Appearance;
   identity?: AvatarConfig;
   completedMarkers: readonly string[];
+  observedMarkerIds: readonly string[];
   requestedMarker?: { id: string; nonce: number };
+  onObserveMarker: (id: string) => void;
   onCompleteMarker: (id: string) => void;
   onUnavailable: () => void;
 }) {
@@ -46,6 +48,7 @@ export default function CreationDays3D({
   const cinematic = useRef<{ id: string; started: number } | null>(null);
   const completedIds = useRef(new Set<string>());
   const complete = useEffectEvent(onCompleteMarker);
+  const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
   const [nearMarker, setNearMarker] = useState<string>();
   const [activeMarker, setActiveMarker] = useState<string>();
@@ -145,7 +148,11 @@ export default function CreationDays3D({
         const distance = Math.hypot(actor.x - marker.position.x, actor.z - marker.position.z);
         if (distance < closestDistance && !completedIds.current.has(marker.id)) { closest = marker.id; closestDistance = distance; }
       }
-      if (closest !== priorNear) { priorNear = closest; setNearMarker(closest || undefined); }
+      if (closest !== priorNear) {
+        priorNear = closest;
+        setNearMarker(closest || undefined);
+        if (closest) observe(closest);
+      }
       const cinematicProgress = isCinematic ? Math.min(1, (now - isCinematic.started) / 7200) : 0;
       world.update(reducedMotion.matches ? 0 : time, cinematicProgress);
       desired.set(actor.x * 0.9 + 0.4, 3.05, actor.z + (compact ? 5.8 : 5.3));
@@ -214,8 +221,10 @@ export default function CreationDays3D({
         <small>{CREATION_DAY_SCENES[dayNumber].source} · Representação artística</small>
         <h2>Dia {dayNumber} — {title}</h2>
       </header>
-      <p className={css.hint} role="status" aria-live="polite">
-        {activeMarker ? 'Observe a sequência bíblica.' : nearMarker ? `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance · E — Interagir.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
+      <p className={css.hint} role="status" aria-live="polite" aria-atomic="true">
+        {activeMarker ? 'Observe a sequência bíblica.' : nearMarker ? observedMarkerIds.includes(nearMarker)
+          ? `Ponto de observação percebido nesta sessão: ${markers.find(({ id }) => id === nearMarker)?.label}. E — Interagir.`
+          : `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance · E — Interagir.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
       </p>
       <span id={`creation-day-${dayNumber}-controls`} hidden>Use WASD, as setas ou os controles de toque. Pressione E ao alcançar um marco. Sequência baseada em {reference}; representação artística sem retratar Deus.</span>
       {activeMarker ? (

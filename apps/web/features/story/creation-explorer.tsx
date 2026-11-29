@@ -32,6 +32,10 @@ import {
   type CreationContentManifest,
 } from './creation-days';
 import { CREATION_DEMO_FEEDBACK } from './creation-demo-feedback';
+import {
+  recordCreationObservation,
+  type CreationObservation,
+} from './creation-observations';
 import { creationQuizFromManifest } from './creation-quiz-content';
 import {
   clearPendingQuiz,
@@ -297,6 +301,7 @@ export function CreationExplorerView({
   );
   const [answer, setAnswer] = useState<number>();
   const [visited, setVisited] = useState<readonly string[]>([]);
+  const [observations, setObservations] = useState<readonly CreationObservation[]>([]);
   const visitedMarkerIds = useRef(new Set<string>());
   const [feedback, setFeedback] = useState<'retry' | 'correct'>();
   const [saved, setSaved] = useState(remote?.initial);
@@ -391,6 +396,22 @@ export function CreationExplorerView({
   const nearby = points.find(
     ({ id, point }) => (!id || !visited.includes(id)) && pointIsNear(position, point),
   );
+  const observedMarkerIds = observations
+    .filter(({ dayNumber: observedDay }) => observedDay === dayNumber)
+    .map(({ markerId }) => markerId);
+  const observeMarker = useCallback((markerId: string) => {
+    if (!day.markers.some(({ id }) => id === markerId)) return;
+    setObservations((current) =>
+      recordCreationObservation(current, { dayNumber, markerId }),
+    );
+  }, [day.markers, dayNumber]);
+  const observeAt = useCallback((point: Point) => {
+    const marker = day.markers.find(
+      ({ id, point: markerPoint }) =>
+        !visited.includes(id) && pointIsNear(point, markerPoint),
+    );
+    if (marker) observeMarker(marker.id);
+  }, [day.markers, observeMarker, visited]);
 
   async function verifyOfficialState() {
     if (!remote) return;
@@ -518,6 +539,7 @@ export function CreationExplorerView({
   function activateMarker(markerId: string) {
     const marker = day.markers.find((entry) => entry.id === markerId);
     if (!marker || visitedMarkerIds.current.has(marker.id)) return;
+    observeMarker(marker.id);
     visitedMarkerIds.current.add(marker.id);
     setVisited([...visitedMarkerIds.current]);
     const remaining = day.markers.filter(
@@ -539,6 +561,7 @@ export function CreationExplorerView({
 
   function visitAccessiblePoint(point: Point) {
     const marker = day.markers.find((entry) => entry.point === point);
+    if (marker) observeMarker(marker.id);
     if (daysTwoToSeven3D && marker) {
       markerRequestNonce.current += 1;
       setRequestedMarker({ id: marker.id, nonce: markerRequestNonce.current });
@@ -563,9 +586,9 @@ export function CreationExplorerView({
     const delta = Object.hasOwn(KEYS, key) ? KEYS[key] : undefined;
     if (delta) {
       event.preventDefault();
-      setPosition((current) =>
-        movePoint(current, { x: current.x + delta.x, y: current.y + delta.y }),
-      );
+      const next = movePoint(position, { x: position.x + delta.x, y: position.y + delta.y });
+      setPosition(next);
+      observeAt(next);
     } else if ((key === 'e' || key === 'enter') && !event.repeat) {
       event.preventDefault();
       interact();
@@ -581,7 +604,9 @@ export function CreationExplorerView({
       x: ((event.clientX - rect.left) / rect.width) * 100,
       y: ((event.clientY - rect.top) / rect.height) * 100,
     };
-    setPosition((current) => movePoint(current, destination));
+    const next = movePoint(position, destination);
+    setPosition(next);
+    observeAt(next);
     event.currentTarget.focus({ preventScroll: true });
   }
 
@@ -864,6 +889,7 @@ export function CreationExplorerView({
                 identity={traveler.avatar}
                 playing={dayOnePlaying}
                 completed={Boolean(challengeOpen)}
+                onObserveMarker={() => observeMarker(day.markers[0]!.id)}
                 onStart={() => setDayOnePlaying(true)}
                 onComplete={() => {
                   setDayOnePlaying(false);
@@ -891,7 +917,9 @@ export function CreationExplorerView({
                 appearance={traveler.appearance}
                 identity={traveler.avatar}
                 completedMarkers={visited}
+                observedMarkerIds={observedMarkerIds}
                 requestedMarker={requestedMarker}
+                onObserveMarker={observeMarker}
                 onCompleteMarker={(id) => {
                   activateMarker(id);
                   setRequestedMarker(undefined);
@@ -938,7 +966,9 @@ export function CreationExplorerView({
                 onClick={() => {
                   if (pointIsNear(position, point)) activate(point);
                   else {
-                    setPosition((current) => movePoint(current, point));
+                    const next = movePoint(position, point);
+                    setPosition(next);
+                    observeAt(next);
                     stage.current?.focus({ preventScroll: true });
                     setMessage(
                       'Use Interagir quando estiver perto ou contorne o obstáculo.',
@@ -975,13 +1005,20 @@ export function CreationExplorerView({
               {nearby ? `Interagir · ${nearby.label}` : 'Interagir'}
             </button>
             {nearby && (
-              <span className={css.nearby} role="status">{nearby.label} ao alcance · E para interagir</span>
+              <span className={css.nearby} role="status" aria-live="polite">
+                {observedMarkerIds.includes(nearby.id)
+                  ? `Ponto de observação percebido nesta sessão: ${nearby.label}. E para interagir.`
+                  : `${nearby.label} ao alcance · E para interagir`}
+              </span>
             )}
             <button type="button" onClick={() => setDiaryOpen(true)}>
               Abrir Diário Bíblico
             </button>
           </div>
           </>}
+          <p className={css.observationStatus} role="status" aria-label="Observações locais desta sessão" aria-live="polite" aria-atomic="true">
+            Observações locais nesta sessão: {observedMarkerIds.length} de {day.markers.length}. Elas não concluem marcos nem liberam a avaliação.
+          </p>
         </section>
         <aside id="creation-objectives" className={css.panel} hidden={!objectivesOpen}>
             <h2>Objetivo do dia</h2>

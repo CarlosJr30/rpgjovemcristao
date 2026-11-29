@@ -255,6 +255,14 @@
   font-size: 0.9rem;
   color: #536258;
 }
+.observationStatus {
+  margin: 0.2rem 0 0.55rem;
+  padding-inline-start: 0.65rem;
+  border-inline-start: 2px solid #8c6828;
+  color: #354438;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
 .actions {
   display: flex;
   flex-wrap: wrap;
