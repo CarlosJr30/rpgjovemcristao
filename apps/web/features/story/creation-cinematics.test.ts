@@ -43,6 +43,7 @@ function pilot(reduced = false, sequence = DAY_ONE_CINEMATIC) {
 
 test('Day 1 shares time across captions, pose, camera and lighting, then returns to exploration once', () => {
   const p = pilot();
+  p.effect.mockImplementationOnce(() => { throw new Error('Unexpected audio playback failure'); });
   const avatarPosition = p.world.avatar.position.clone();
   p.advance(0.5);
   expect(p.world.arms[1].rotation.x).toBeGreaterThan(0.25);
@@ -94,6 +95,15 @@ test('cancelling during a return restores immediately and silent teardown discar
   expect(p.restore).toHaveBeenLastCalledWith(1, 'cancelled');
   expect(p.ambient.intensity).toBe(p.initialLight);
   expect(p.end).not.toHaveBeenCalled();
+});
+
+test('slow rendering does not stretch the observation clock or the camera return', () => {
+  const p = pilot();
+  p.engine.tick(DAY_ONE_CINEMATIC.duration, 0.05);
+  expect(p.engine.state).toBe('restoring');
+  p.engine.tick(1, 0.05);
+  expect(p.engine.state).toBe('exploring');
+  expect(p.end).toHaveBeenCalledExactlyOnceWith('finished');
 });
 
 test('opening starts once after readiness and immediately restores exploration when skipped', () => {

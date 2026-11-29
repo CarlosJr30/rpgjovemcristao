@@ -96,7 +96,8 @@
   max-width: 100%; margin: -64px auto 8px; padding: 7px; border: 1px solid #ffffff38;
   border-radius: 14px; background: #101a25ef; color: #fff6e5;
 }
-.gameHud[data-objectives-open='true'] {
+.gameHud[data-objectives-open='true'],
+.gameHud[data-day-one-3d='true'] {
   position: static;
   width: 100%;
   margin: 0;

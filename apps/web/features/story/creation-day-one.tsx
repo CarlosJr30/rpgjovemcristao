@@ -19,17 +19,14 @@ const directions = [
 ] as const;
 const movement = new Set(['w', 'a', 's', 'd', ...directions.map(({ key }) => key)]);
 export default function CreationDayOne({
-  appearance, identity, playing, completed, cinematicRef, onObserveMarker, onStart, onComplete, onCancel, onUnavailable,
+  appearance, identity, completed, cinematicRef, onObserveMarker, onObservationEnd, onUnavailable,
 }: {
   appearance: Appearance;
   identity?: AvatarConfig;
-  playing: boolean;
   completed: boolean;
   cinematicRef?: Ref<() => boolean>;
   onObserveMarker: () => void;
-  onStart: () => void;
-  onComplete: () => void;
-  onCancel: () => void;
+  onObservationEnd: (result: CinematicResult) => void;
   onUnavailable: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -61,7 +58,6 @@ export default function CreationDayOne({
   }, [clearMovementInput]);
   const beginObservation = () => {
     if (completed || !startPresentation.current?.(narrationEnabled, narrationVolume)) return false;
-    onStart();
     viewport.current?.focus({ preventScroll: true });
     return true;
   };
@@ -70,14 +66,16 @@ export default function CreationDayOne({
     setCinematicState('exploring');
     setActiveSequence(undefined);
     if (sequence.completesObservation) {
-      if (result === 'finished') onComplete();
-      else onCancel();
+      onObservationEnd(result);
+    }
+    // Keep focus in Objectives or the Diary if the player moved there during playback.
+    if (document.activeElement === document.body || viewport.current?.contains(document.activeElement)) {
       viewport.current?.focus({ preventScroll: true });
     }
   });
   const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
-  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning, narrationVolume }));
+  const phase = useEffectEvent(() => ({ completed, mobileRunning }));
 
   useEffect(() => {
     const container = host.current!;
@@ -122,10 +120,10 @@ export default function CreationDayOne({
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let time = 0;
     let last = 0;
-    let close = false;
+    let close: boolean | undefined;
     let lastCaption = 0;
     let lastState: CinematicState | undefined;
-    let requestHandled = false;
+    let failed = false;
     let lightRevealed = false;
     let pendingResult: { result: CinematicResult; sequence: CinematicSequence } | undefined;
     let lastLight = -1;
@@ -153,6 +151,8 @@ export default function CreationDayOne({
     const resize = new ResizeObserver(fitViewport);
     resize.observe(container);
     const abandonRenderer = () => {
+      if (failed) return;
+      failed = true;
       renderer.setAnimationLoop(null);
       startPresentation.current = null;
       pendingResult = undefined;
@@ -212,9 +212,8 @@ export default function CreationDayOne({
     document.addEventListener('visibilitychange', syncVisibility);
     fitViewport();
     function startSequence(sequence: CinematicSequence, voice: boolean, volume: number) {
-      if (cinematic.active || !visible || document.hidden) return false;
+      if (failed || pendingResult || cinematic.active || !visible || document.hidden) return false;
       const presentation = createDayOnePresentation(world, thirdPersonCamera, avatarMotion, reduced.matches, sequence);
-      if (sequence.completesObservation) requestHandled = true;
       endCameraDrag();
       clearMovementInput();
       const started = cinematic.start(sequence, {
@@ -239,7 +238,7 @@ export default function CreationDayOne({
       if (container.dataset.ready !== 'true') return false;
       return startSequence(DAY_ONE_CINEMATIC, voice, volume);
     };
-    renderer.setAnimationLoop((now) => {
+    function drawFrame(now: number) {
       if (!visible || document.hidden) {
         last = 0;
         return;
@@ -247,14 +246,13 @@ export default function CreationDayOne({
       // Resume after all document visibility listeners, including the global audio manager.
       cinematic.setSuspended(false);
       const frame = last === 0 ? 16 : now - last;
-      const dt = last === 0 ? 0 : Math.min(frame / 1000, 0.05);
+      const elapsedDelta = last === 0 ? 0 : frame / 1000;
+      const dt = Math.min(elapsedDelta, 0.05);
       last = now;
-      const { playing, completed, mobileRunning, narrationVolume } = phase();
-      if (!playing && !cinematic.active) requestHandled = false;
-      if (playing && !completed && !requestHandled)
-        startPresentation.current?.(false, narrationVolume);
+      const { completed, mobileRunning } = phase();
       const presenting = cinematic.active;
-      cinematic.tick(dt);
+      // A slow GPU can limit movement steps, but it must not stretch the presentation.
+      cinematic.tick(elapsedDelta, dt);
       if (lastState !== cinematic.state) {
         lastState = cinematic.state;
         setCinematicState(lastState);
@@ -291,7 +289,7 @@ export default function CreationDayOne({
         dz,
         down('shift') || mobileRunning,
         presenting,
-        !completed,
+        true,
         dt,
       );
       const { mode } = movementState;
@@ -320,19 +318,22 @@ export default function CreationDayOne({
         if (close) observe();
       }
       if (!presenting) thirdPersonCamera.follow(actor, dt);
-      try {
-        renderer.render(world.scene, camera);
-      } catch {
-        abandonRenderer();
-        return;
-      }
+      renderer.render(world.scene, camera);
+      if (failed) return;
       if (pendingResult) {
         const { result, sequence } = pendingResult;
         pendingResult = undefined;
         finish(result, sequence);
       }
       if (!container.dataset.ready) container.dataset.ready = 'true';
-      tryOpening(!completed && !playing && !cinematic.active, startOpening);
+      tryOpening(!completed && !cinematic.active, startOpening);
+    }
+    renderer.setAnimationLoop((now) => {
+      try {
+        drawFrame(now);
+      } catch {
+        abandonRenderer();
+      }
     });
     viewport.current?.focus({ preventScroll: true });
     return () => {
@@ -360,7 +361,7 @@ export default function CreationDayOne({
     };
   }, [appearance, identity, clearInput, clearMovementInput, cinematic, tryOpening]);
 
-  const presenting = playing || cinematicState !== 'exploring';
+  const presenting = cinematicState !== 'exploring';
   const opening = activeSequence === DAY_ONE_OPENING;
   return (
     <div
@@ -373,6 +374,13 @@ export default function CreationDayOne({
       data-presenting={presenting}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
+        if (event.key === 'Escape' && cinematic.active) {
+          event.preventDefault();
+          event.stopPropagation();
+          cinematic.cancel();
+          setCinematicState(cinematic.state);
+          return;
+        }
         if (event.target !== event.currentTarget &&
           (event.target as HTMLElement).closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
@@ -388,7 +396,7 @@ export default function CreationDayOne({
           event.preventDefault();
           keys.current.add(key);
         } else if (event.target === event.currentTarget && !event.repeat && near &&
-          !playing && !completed && !interactionHeld.current && (key === 'e' || key === 'enter')) {
+          !completed && !interactionHeld.current && (key === 'e' || key === 'enter')) {
           event.preventDefault();
           interactionHeld.current = true;
           beginObservation();

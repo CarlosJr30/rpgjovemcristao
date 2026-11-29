@@ -41,13 +41,13 @@ vi.mock('./use-story-progress', () => ({
 }));
 
 vi.mock('./creation-day-one', () => ({
-  default: ({ onComplete, onUnavailable }: { onComplete: () => void; onUnavailable: () => void }) => (
-    <>
+  default: ({ onObservationEnd, onUnavailable }: { onObservationEnd: (result: 'finished') => void; onUnavailable: () => void }) => (
+    <div role="group" aria-label="Exploração 3D do Dia 1" tabIndex={0}>
       <button type="button" data-testid="creation-3d-day-1" onClick={onUnavailable}>
         Simulate Day 1 renderer failure
       </button>
-      <button type="button" onClick={onComplete}>Concluir observação do Marco da Luz</button>
-    </>
+      <button type="button" onClick={() => onObservationEnd('finished')}>Concluir observação do Marco da Luz</button>
+    </div>
   ),
 }));
 
@@ -454,10 +454,12 @@ test.each([
   fireEvent.click(
     accessibleMap().getByRole('button', { name: marker }),
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
   fireEvent.click(screen.getAllByRole('radio')[0]!);
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
   fireEvent.click(
-    await screen.findByRole('button', { name: `Prosseguir para o Dia ${failedDay + 1}` }),
+    await within(screen.getByRole('dialog')).findByRole('button', { name: 'Próximo Dia' }),
   );
 
   expect(await screen.findByTestId(`creation-3d-day-${failedDay + 1}`)).toBeInTheDocument();
@@ -490,7 +492,11 @@ test('Day 1 offers the authorized challenge after the Marco da Luz without appro
   expect(hud).toHaveAttribute('data-objectives-open', 'true');
   const objectives = within(heading.closest('aside')!);
   expect(within(hud).queryByRole('button', { name: openChallenge })).not.toBeInTheDocument();
-  fireEvent.click(objectives.getByRole('button', { name: openChallenge }));
+  expect(objectives.getByRole('button', { name: openChallenge })).toBeVisible();
+  fireEvent.click(within(hud).getByRole('button', { name: 'Fechar objetivos' }));
+  const scene = screen.getByRole('group', { name: 'Exploração 3D do Dia 1' });
+  expect(scene).toHaveFocus();
+  fireEvent.click(within(hud).getByRole('button', { name: openChallenge }));
 
   const dialog = screen.getByRole('dialog', { name: 'Luz e trevas' });
   expect(dialog).toHaveFocus();
@@ -498,6 +504,8 @@ test('Day 1 offers the authorized challenge after the Marco da Luz without appro
   expect(within(dialog).queryByRole('button', { name: /Próximo dia/i })).not.toBeInTheDocument();
   expect(repository.submitDay).not.toHaveBeenCalled();
   expect(screen.getByText(/Dias confirmados pelo servidor: 0 de 7/)).toBeInTheDocument();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar desafio' }));
+  expect(scene).toHaveFocus();
 });
 
 test('keeps local observations separate from marker completion and challenge access', async () => {

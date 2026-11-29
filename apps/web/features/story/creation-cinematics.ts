@@ -52,7 +52,7 @@ export class CreationCinematics {
     }
   }
 
-  tick(dt: number) {
+  tick(dt: number, poseDelta = dt) {
     const run = this.run;
     if (!run || this.suspended) return;
     try {
@@ -66,10 +66,15 @@ export class CreationCinematics {
         if (progress === 1) this.end(result);
       } else if (this.state === 'playing') {
         const time = this.narration.tick(dt);
-        run.view.frame(time, dt);
+        run.view.frame(time, poseDelta);
         const effects = run.sequence.effects ?? [];
         while (run.nextEffect < effects.length && effects[run.nextEffect].at <= time) {
-          gameAudio.playEffect(effects[run.nextEffect++].effect);
+          const { effect } = effects[run.nextEffect++];
+          try {
+            gameAudio.playEffect(effect);
+          } catch {
+            // An optional effect cannot interrupt the observation.
+          }
         }
         if (time >= run.sequence.duration) this.beginRestore('finished');
       }

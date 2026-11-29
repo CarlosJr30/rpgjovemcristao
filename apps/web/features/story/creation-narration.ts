@@ -32,6 +32,7 @@ export class CreationNarrationController {
   private lastSequence: CreationNarrationSequence | undefined;
   private playback: NarrationPlayback | undefined;
   private elapsed = 0;
+  private stalledSeconds = 0;
   private generation = 0;
   private voiceReady = false;
   private paused = false;
@@ -52,11 +53,17 @@ export class CreationNarrationController {
   tick(dt: number) {
     if (!this.sequence || this.paused) return this.currentTime;
     if (this.voiceReady && this.playback && !this.playback.paused) {
-      this.elapsed = Math.max(this.elapsed, this.playback.currentTime);
-    } else {
-      this.elapsed += Math.max(0, dt);
+      const mediaTime = this.playback.currentTime;
+      if (mediaTime > this.elapsed) {
+        this.stalledSeconds = 0;
+        this.elapsed = Math.min(this.sequence.duration, mediaTime);
+        return this.elapsed;
+      }
+      this.stalledSeconds += Math.max(0, dt);
+      if (this.stalledSeconds < 1.5) return this.elapsed;
+      this.stopCurrent();
     }
-    this.elapsed = Math.min(this.sequence.duration, this.elapsed);
+    this.elapsed = Math.min(this.sequence.duration, this.elapsed + Math.max(0, dt));
     return this.elapsed;
   }
 
@@ -132,16 +139,18 @@ export class CreationNarrationController {
   private followVoice(playback: NarrationPlayback, ready: Promise<boolean>) {
     const generation = ++this.generation;
     this.voiceReady = false;
-    void ready.then((playing) => {
+    const finish = (playing: boolean) => {
       if (generation !== this.generation || this.playback !== playback) return;
       // A slow load or late opt-in seeks the voice to the scene already shown.
       if (playing && (Math.abs(this.elapsed - playback.currentTime) < 0.05 ||
           playback.seek(this.elapsed))) {
         this.voiceReady = true;
+        this.stalledSeconds = 0;
       } else {
         this.stopCurrent();
       }
-    });
+    };
+    void ready.then(finish, () => finish(false));
   }
 
   private stopCurrent() {
@@ -149,6 +158,7 @@ export class CreationNarrationController {
     this.playback?.stop();
     this.playback = undefined;
     this.voiceReady = false;
+    this.stalledSeconds = 0;
   }
 
   private clampVolume(value: number) {

@@ -292,7 +292,6 @@ export function CreationExplorerView({
   const [unavailable3DDays, setUnavailable3DDays] = useState<ReadonlySet<number>>(
     () => new Set(),
   );
-  const [dayOnePlaying, setDayOnePlaying] = useState(false);
   const playDayOne = useRef<(() => boolean) | null>(null);
   const [requestedMarker, setRequestedMarker] = useState<{ id: string; nonce: number }>();
   const markerRequestNonce = useRef(0);
@@ -352,6 +351,7 @@ export function CreationExplorerView({
     score?: 5 | null;
   }>();
   const stage = useRef<HTMLDivElement>(null);
+  const playArea = useRef<HTMLElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   const objectivesButton = useRef<HTMLButtonElement>(null);
   const objectivesHeading = useRef<HTMLHeadingElement>(null);
@@ -359,6 +359,11 @@ export function CreationExplorerView({
   const confirmationDialog = useRef<HTMLDivElement>(null);
   const confirmationButton = useRef<HTMLButtonElement>(null);
   const returnToDay = useRef(false);
+  const focusExploration = useCallback(() => {
+    (stage.current ?? playArea.current?.querySelector<HTMLElement>(
+      '[aria-label="Exploração 3D do Dia 1"]',
+    ))?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     if (challengePanelOpen && !diaryOpen && !section) {
@@ -372,14 +377,9 @@ export function CreationExplorerView({
       heading?.focus();
     } else if (returnToDay.current) {
       returnToDay.current = false;
-      (
-        stage.current ??
-        pages.current?.querySelector<HTMLElement>(
-          '[aria-label="Exploração 3D do Dia 1"]',
-        )
-      )?.focus();
+      focusExploration();
     }
-  }, [challengePanelOpen, confirmationOpen, diaryOpen, section]);
+  }, [challengePanelOpen, confirmationOpen, diaryOpen, section, focusExploration]);
 
   const day = days[dayIndex]!;
   const dayNumber = dayIndex + 1;
@@ -516,13 +516,16 @@ export function CreationExplorerView({
       if (section) setSection(null);
       if (objectivesOpen) {
         setObjectivesOpen(false);
-        if (!challengePanelOpen && !diaryOpen && !section) objectivesButton.current?.focus();
+        if (!challengePanelOpen && !diaryOpen && !section) {
+          if (dayOne3D) focusExploration();
+          else objectivesButton.current?.focus();
+        }
       }
       event.preventDefault();
     };
     window.addEventListener('keydown', closePanels);
     return () => window.removeEventListener('keydown', closePanels);
-  }, [diaryOpen, section, objectivesOpen, challengePanelOpen, confirmationOpen, savingDay]);
+  }, [diaryOpen, section, objectivesOpen, challengePanelOpen, confirmationOpen, savingDay, dayOne3D, focusExploration]);
 
   function markSceneUnavailable(failedDay: number) {
     setUnavailable3DDays((current) => {
@@ -538,7 +541,6 @@ export function CreationExplorerView({
     setSubmissionUncertain(false);
     setSaveError('');
     setDayIndex(next);
-    setDayOnePlaying(false);
     setRequestedMarker(undefined);
     setPosition(START);
     visitedMarkerIds.current = new Set();
@@ -596,9 +598,8 @@ export function CreationExplorerView({
       return;
     }
     if (dayOne3D) {
-      if (!challengeOpen) {
-        if (playDayOne.current) playDayOne.current();
-        else setDayOnePlaying(true);
+      if (!challengeOpen && !playDayOne.current?.()) {
+        setMessage('Aguarde a cena ficar disponível e selecione o Marco da Luz novamente.');
       }
       return;
     }
@@ -910,7 +911,7 @@ export function CreationExplorerView({
             : 'A demonstração sempre começa no Dia 1 e reinicia ao atualizar a página ou trocar de dispositivo. As respostas locais não geram progresso oficial.'}
       </div>
       <div className={css.layout} hidden={diaryOpen || section !== null} inert={challengePanelOpen}>
-        <section className={css.playArea} aria-label="Exploração">
+        <section ref={playArea} className={css.playArea} aria-label="Exploração">
           {waitingForBrowserGraphics ? (
             <p role="status">Preparando o mundo da Criação…</p>
           ) : dayOne3D ? (
@@ -918,19 +919,16 @@ export function CreationExplorerView({
               <CreationDayOne
                 appearance={traveler.appearance}
                 identity={traveler.avatar}
-                playing={dayOnePlaying}
                 cinematicRef={playDayOne}
                 completed={Boolean(challengeOpen)}
                 onObserveMarker={() => observeMarker(day.markers[0]!.id)}
-                onStart={() => setDayOnePlaying(true)}
-                onCancel={() => setDayOnePlaying(false)}
-                onComplete={() => {
-                  setDayOnePlaying(false);
-                  if (day) activate(day.markers[0].point);
+                onObservationEnd={(result) => {
+                  if (result === 'finished') activate(day.markers[0].point);
+                  else setMessage('Observação interrompida. Observe o Marco da Luz até o fim para liberar o próximo objetivo.');
                 }}
                 onUnavailable={() => {
                   markSceneUnavailable(1);
-                  setDayOnePlaying(false);
+                  if (!challengeOpen) setMessage('A cena 3D ficou indisponível. Use o mapa ou o Marco da Luz em Objetivos para continuar.');
                   if (!remote) {
                     setAnswer(undefined);
                     setFeedback(undefined);
@@ -1053,16 +1051,19 @@ export function CreationExplorerView({
             Observações locais nesta sessão: {observedMarkerIds.length} de {day.markers.length}. Elas não concluem marcos nem liberam a avaliação.
           </p>
         </section>
-        <nav className={css.gameHud} aria-label="Controles da exploração" data-objectives-open={objectivesOpen}>
+        <nav className={css.gameHud} aria-label="Controles da exploração" data-objectives-open={objectivesOpen} data-day-one-3d={dayOne3D}>
           <Link href="/journey">← Jornada</Link>
           <span className={css.hudInfo}>
             <strong>Dia {dayNumber} — {day.title}</strong>
             <small>{day.reference} · {visited.length}/{points.length} marcos</small>
-            <small role="status" aria-live="polite">{nearby ? `${nearby.label} ao alcance · E para interagir` : objectiveMessage}</small>
+            <small role="status" aria-live="polite">{dayNumber === 1 ? objectiveMessage : nearby ? `${nearby.label} ao alcance · E para interagir` : objectiveMessage}</small>
           </span>
           {nearby && <span className={css.hudPrompt} role="status" aria-live="polite">E — Interagir: {nearby.label}</span>}
           {dayNumber === 1 && !objectivesOpen && challengeAction}
-          <button ref={objectivesButton} type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
+          <button ref={objectivesButton} type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => {
+            setObjectivesOpen(!objectivesOpen);
+            if (objectivesOpen && dayOne3D) focusExploration();
+          }}>
             {objectivesOpen ? 'Fechar objetivos' : 'Objetivos'}
           </button>
           <button type="button" onClick={() => setDiaryOpen(true)}>Diário</button>
@@ -1147,7 +1148,7 @@ export function CreationExplorerView({
           <ul className={css.poiList} aria-label="Navegação acessível">
             {points.map(({ id, label, point }) => (
               <li key={id ?? label}>
-                <button disabled={dayOnePlaying} onClick={() => visitAccessiblePoint(point)}>
+                <button onClick={() => visitAccessiblePoint(point)}>
                   {label}
                   {id && visited.includes(id) ? ' · Visitado' : ''}
                 </button>

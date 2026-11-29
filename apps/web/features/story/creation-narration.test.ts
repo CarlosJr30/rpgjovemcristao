@@ -57,3 +57,29 @@ test('the published Day 1 captions play without requesting unavailable media', (
   expect(start).not.toHaveBeenCalled();
   controller.dispose();
 });
+
+test.each(['rejected', 'stalled'] as const)('a %s audio track cannot hold the Day 1 clock', async (outcome) => {
+  const ready = Promise.resolve(outcome === 'stalled');
+  const stop = vi.fn();
+  vi.spyOn(gameAudio, 'playNarration').mockReturnValue({
+    ready,
+    currentTime: 0,
+    paused: false,
+    seek: vi.fn().mockReturnValue(true),
+    pause: vi.fn(),
+    resume: vi.fn(),
+    setVolume: vi.fn(),
+    setMuted: vi.fn(),
+    stop,
+  });
+  const controller = new CreationNarrationController();
+  controller.begin({
+    ...DAY_ONE_LIGHT_NARRATION,
+    audio: { src: '/assets/audio/test-voice.ogg', license: 'Test fixture only' },
+  }, true, 1);
+  await ready;
+  for (let i = 0; i < 200; i++) controller.tick(0.05);
+  expect(controller.currentTime).toBe(DAY_ONE_LIGHT_NARRATION.duration);
+  expect(stop).toHaveBeenCalledOnce();
+  controller.dispose();
+});
