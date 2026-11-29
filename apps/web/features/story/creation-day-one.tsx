@@ -6,6 +6,10 @@ import type { Appearance, AvatarConfig } from '../journey/domain/traveler';
 import { CreationAvatarMotion } from './creation-avatar-motion';
 import { CreationCamera } from './creation-camera';
 import {
+  CreationNarrationController,
+  DAY_ONE_LIGHT_NARRATION,
+} from './creation-narration';
+import {
   buildDayOneWorld, LIGHT_MARKER_Z, SEPARATION_SECONDS,
 } from './creation-day-one-world';
 import { CreationMovementController, moveCreationTraveler } from './creation-movement';
@@ -18,12 +22,6 @@ const directions = [
   { key: 'arrowright', symbol: '→', label: 'Mover à direita' },
 ] as const;
 const movement = new Set(['w', 'a', 's', 'd', ...directions.map(({ key }) => key)]);
-const captions = [
-  'O relato começa em trevas.',
-  'Deus diz que haja luz. A luz aparece.',
-  'Deus separa a luz das trevas e as chama Dia e Noite.',
-];
-
 export default function CreationDayOne({
   appearance, identity, playing, completed, onObserveMarker, onStart, onComplete, onUnavailable,
 }: {
@@ -42,17 +40,15 @@ export default function CreationDayOne({
   const touches = useRef(new Map<number, string>());
   const interactionHeld = useRef(false);
   const cameraControl = useRef<CreationCamera | null>(null);
+  const [narration] = useState(() => new CreationNarrationController());
   const [mobileRunning, setMobileRunning] = useState(false);
+  const [narrationEnabled, setNarrationEnabled] = useState(false);
+  const [narrationVolume, setNarrationVolume] = useState(0.8);
+  const [captionsVisible, setCaptionsVisible] = useState(true);
+  const [audioSettingsOpen, setAudioSettingsOpen] = useState(false);
+  const [narrationPaused, setNarrationPaused] = useState(false);
   const [near, setNear] = useState(false);
   const [caption, setCaption] = useState(0);
-  const completeObservation = () => {
-    onComplete();
-    requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
-  };
-  const finish = useEffectEvent(completeObservation);
-  const observe = useEffectEvent(onObserveMarker);
-  const unavailable = useEffectEvent(onUnavailable);
-  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning }));
   const clearMovementInput = useCallback(() => {
     keys.current.clear();
     touches.current.clear();
@@ -61,6 +57,27 @@ export default function CreationDayOne({
     clearMovementInput();
     interactionHeld.current = false;
   }, [clearMovementInput]);
+  const completeObservation = () => {
+    narration.end();
+    setNarrationPaused(false);
+    onComplete();
+    requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
+  };
+  const beginObservation = () => {
+    clearMovementInput();
+    setMobileRunning(false);
+    setNarrationPaused(false);
+    narration.begin(DAY_ONE_LIGHT_NARRATION, narrationEnabled, narrationVolume);
+    setCaption(0);
+    onStart();
+    requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
+  };
+  const finish = useEffectEvent(completeObservation);
+  const observe = useEffectEvent(onObserveMarker);
+  const unavailable = useEffectEvent(onUnavailable);
+  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning, narrationPaused }));
+
+  useEffect(() => () => narration.dispose(), [narration]);
 
   useEffect(() => {
     const container = host.current!;
@@ -137,6 +154,7 @@ export default function CreationDayOne({
     const lost = (event: Event) => {
       event.preventDefault();
       renderer.setAnimationLoop(null);
+      narration.end();
       unavailable();
     };
     renderer.domElement.addEventListener('webglcontextlost', lost);
@@ -185,7 +203,8 @@ export default function CreationDayOne({
       const frame = last === 0 ? 16 : now - last;
       const dt = last === 0 ? 0 : Math.min(frame / 1000, 0.05);
       last = now;
-      time += dt;
+      const { playing, completed, mobileRunning, narrationPaused } = phase();
+      if (!(playing && narrationPaused)) time += dt;
       if (frame < 250) {
         frameTime += (frame - frameTime) * 0.05;
         slowTime = frameTime > 27 ? slowTime + dt : 0;
@@ -195,20 +214,22 @@ export default function CreationDayOne({
           fitViewport();
         }
       }
-      const { playing, completed, mobileRunning } = phase();
       const actor = world.avatar.position;
       const sequenceDuration = reduced.matches ? 2.4 : SEPARATION_SECONDS;
       if (playing && !done) {
-        elapsed += dt;
-        const next = reduced.matches
-          ? 2
-          : elapsed >= 5 ? 2 : elapsed >= 2 ? 1 : 0;
+        const tickRate = reduced.matches && !narration.hasVoice
+          ? SEPARATION_SECONDS / sequenceDuration
+          : 1;
+        if (!narrationPaused)
+          elapsed = narration.tick(dt * tickRate);
+        const next = narration.captionIndex();
         if (next !== lastCaption) {
           lastCaption = next;
           setCaption(next);
         }
-        if (elapsed >= sequenceDuration) {
+        if (!narrationPaused && elapsed >= (narration.duration || sequenceDuration)) {
           done = true;
+          narration.end();
           finish();
         }
       }
@@ -252,7 +273,7 @@ export default function CreationDayOne({
         const angle = facing - world.avatar.rotation.y;
         world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 7));
       }
-      avatarMotion.update(mode, dt, reduced.matches);
+      avatarMotion.update(mode, narrationPaused ? 0 : dt, reduced.matches);
       world.crystal.position.y = 1.28 + (reduced.matches ? 0 : Math.sin(time * 2.4) * 0.18);
       if (!reduced.matches) world.crystal.rotation.y = time * 0.72;
       const isNear = Math.hypot(actor.x, actor.z - LIGHT_MARKER_Z) < 2.6;
@@ -272,8 +293,9 @@ export default function CreationDayOne({
         desired.lerp(sweepPosition, weight);
         look.lerp(sweepTarget, weight);
       }
-      if (playing && !reduced.matches) thirdPersonCamera.present(desired, look, dt);
-      else thirdPersonCamera.follow(actor, dt);
+      const cameraDt = narrationPaused ? 0 : dt;
+      if (playing && !reduced.matches) thirdPersonCamera.present(desired, look, cameraDt);
+      else thirdPersonCamera.follow(actor, cameraDt);
       renderer.render(world.scene, camera);
       if (!container.dataset.ready) container.dataset.ready = 'true';
     });
@@ -285,6 +307,7 @@ export default function CreationDayOne({
       document.removeEventListener('visibilitychange', clearCameraDrag);
       resize.disconnect();
       renderer.setAnimationLoop(null);
+      narration.end();
       renderer.domElement.removeEventListener('webglcontextlost', lost);
       renderer.domElement.removeEventListener('pointerdown', beginCameraDrag);
       renderer.domElement.removeEventListener('pointermove', moveCameraDrag);
@@ -299,7 +322,7 @@ export default function CreationDayOne({
       renderer.domElement.remove();
       delete container.dataset.ready;
     };
-  }, [appearance, identity, clearInput]);
+  }, [appearance, identity, clearInput, narration]);
 
   return (
     <div
@@ -325,10 +348,7 @@ export default function CreationDayOne({
           !playing && !completed && !interactionHeld.current && (key === 'e' || key === 'enter')) {
           event.preventDefault();
           interactionHeld.current = true;
-          setMobileRunning(false);
-          clearMovementInput();
-          onStart();
-          requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
+          beginObservation();
         }
       }}
       onKeyUp={(event) => {
@@ -349,16 +369,87 @@ export default function CreationDayOne({
         }}
       >Centralizar câmera</button>
       <span className={css.cameraHint} aria-hidden="true">Arraste o cenário para olhar ao redor</span>
+      <button
+        type="button"
+        className={css.audioTrigger}
+        aria-controls="creation-audio-settings"
+        aria-expanded={audioSettingsOpen}
+        onClick={() => setAudioSettingsOpen((open) => !open)}
+      >Áudio</button>
+      {audioSettingsOpen && (
+        <section id="creation-audio-settings" className={css.audioSettings} aria-label="Áudio e legendas">
+          <label>
+            <input
+              type="checkbox"
+              checked={narrationEnabled}
+              onChange={(event) => {
+                setNarrationEnabled(event.currentTarget.checked);
+                narration.setEnabled(event.currentTarget.checked);
+              }}
+            />
+            Ativar narração
+          </label>
+          <p role="status">
+            {DAY_ONE_LIGHT_NARRATION.audio
+              ? 'A narração usa a faixa aprovada desta sequência.'
+              : 'Sem faixa de voz aprovada para este dia. As legendas continuam disponíveis.'}
+          </p>
+          <label className={css.volumeControl}>
+            Volume da narração
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={narrationVolume}
+              disabled={!DAY_ONE_LIGHT_NARRATION.audio}
+              onChange={(event) => {
+                const value = Number(event.currentTarget.value);
+                setNarrationVolume(value);
+                narration.setVolume(value);
+              }}
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={captionsVisible}
+              onChange={(event) => setCaptionsVisible(event.currentTarget.checked)}
+            />
+            Mostrar legendas
+          </label>
+        </section>
+      )}
       <header className={css.title} data-playing={playing}>
         <small>Gênesis 1:3–5 · Representação artística</small>
         <h2>Dia 1 — Luz e trevas</h2>
       </header>
       <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Shift ou o botão RUN acelera. Pressione E ao alcançar o marco.</span>
       {playing ? (
-        <div className={css.caption}>
-          <small>Gênesis 1:3–5</small>
-          <p aria-live="polite">{captions[caption]}</p>
-          <button type="button" onClick={completeObservation}>Voltar à exploração</button>
+        <div className={css.cinematicFooter}>
+          {captionsVisible && (
+            <div className={css.caption}>
+              <small>Gênesis 1:3–5</small>
+              <p aria-live="polite">{DAY_ONE_LIGHT_NARRATION.captions[caption]?.text ?? ''}</p>
+            </div>
+          )}
+          <div className={css.captionActions} role="group" aria-label="Controles da narração">
+            <button type="button" onClick={() => {
+              if (narrationPaused) {
+                narration.resume();
+                setNarrationPaused(false);
+              } else {
+                narration.pause();
+                setNarrationPaused(true);
+              }
+            }}>{narrationPaused ? 'Continuar' : 'Pausar'}</button>
+            <button type="button" onClick={() => {
+              narration.repeatLast();
+              setNarrationPaused(false);
+              setCaption(0);
+            }}>Repetir trecho</button>
+            <button type="button" onClick={completeObservation}>Voltar à exploração</button>
+          </div>
         </div>
       ) : (
         <>
@@ -387,12 +478,7 @@ export default function CreationDayOne({
               onClick={() => setMobileRunning((running) => !running)}
             >{mobileRunning ? 'ON' : 'RUN'}</button>
           </div>
-          {near && !completed && <button className={css.interact} onClick={() => {
-            setMobileRunning(false);
-            clearMovementInput();
-            onStart();
-            requestAnimationFrame(() => viewport.current?.focus({ preventScroll: true }));
-          }}>Observar o marco · E</button>}
+          {near && !completed && <button className={css.interact} onClick={beginObservation}>Observar o marco · E</button>}
         </>
       )}
     </div>

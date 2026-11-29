@@ -56,7 +56,22 @@ type AudioCatalog = {
 type Media = Pick<
   HTMLAudioElement,
   'play' | 'pause' | 'volume' | 'loop' | 'currentTime' | 'preload' | 'src'
-> & { canPlayType?: (type: string) => CanPlayTypeResult };
+> & {
+  canPlayType?: (type: string) => CanPlayTypeResult;
+  paused?: boolean;
+  ended?: boolean;
+};
+
+export type NarrationPlayback = {
+  ready: Promise<boolean>;
+  readonly currentTime: number;
+  readonly paused: boolean;
+  pause(): void;
+  resume(): Promise<boolean>;
+  setVolume(value: number): void;
+  setMuted(value: boolean): void;
+  stop(): void;
+};
 
 /** One manager for the app. At most two music tracks and four reusable effects. */
 export class AudioManager {
@@ -78,6 +93,13 @@ export class AudioManager {
   private outgoing: Media | null = null;
   private effects = new Map<SoundEffect, Media>();
   private effectGains = new Map<SoundEffect, number>();
+  private narrationMedia: Media | null = null;
+  private narrationAsset: AudioAsset | null = null;
+  private narrationGain = 1;
+  private narrationMuted = false;
+  private narrationUserPaused = false;
+  private narrationDucked = false;
+  private narrationToken = 0;
   private fades = new Map<Media, ReturnType<typeof setInterval>>();
   constructor(
     private catalog: AudioCatalog = {
@@ -136,6 +158,7 @@ export class AudioManager {
       /* A blocked/corrupt preference never blocks gameplay. */
     }
     this.emit();
+    this.applyNarrationVolume();
   }
   updatePreferences(patch: Partial<AudioPreferences>) {
     this.preferences = validateAudioPreferences({
@@ -392,6 +415,7 @@ export class AudioManager {
     return (
       this.preferences.musicVolume *
       this.preferences.masterVolume *
+      (this.narrationDucked ? 0.32 : 1) *
       (['arena', 'tower', 'boss'].includes(this.context)
         ? ARENA_MIX.music
         : 1) *
@@ -401,6 +425,126 @@ export class AudioManager {
         Math.min(1, this.catalog.music[this.context]?.defaultVolume ?? 1),
       )
     );
+  }
+  private applyNarrationVolume() {
+    if (!this.narrationMedia) return;
+    this.narrationMedia.volume =
+      this.preferences.muted || this.narrationMuted
+        ? 0
+        : this.preferences.masterVolume *
+          this.narrationGain *
+          Math.max(0, Math.min(1, this.narrationAsset?.defaultVolume ?? 1));
+  }
+  private setNarrationDucked(value: boolean) {
+    if (this.narrationDucked === value) return;
+    this.narrationDucked = value;
+    if (this.current && !this.musicPaused) this.fade(this.current, this.musicLevel());
+  }
+  private isNarrationActive(media: Media, token: number) {
+    return this.narrationMedia === media && this.narrationToken === token;
+  }
+  private stopNarrationMedia(media: Media, token: number) {
+    if (!this.isNarrationActive(media, token)) return;
+    media.pause();
+    media.currentTime = 0;
+    media.src = '';
+    this.narrationMedia = null;
+    this.narrationAsset = null;
+    this.narrationToken++;
+    this.narrationUserPaused = false;
+    this.narrationMuted = false;
+    this.setNarrationDucked(false);
+  }
+  private async resumeNarrationMedia(media: Media, asset: AudioAsset, token: number) {
+    if (
+      !this.isNarrationActive(media, token) ||
+      this.suspended ||
+      this.saveData
+    ) return false;
+    this.narrationUserPaused = false;
+    try {
+      await this.playMedia(media, asset, () =>
+        this.isNarrationActive(media, token) &&
+        !this.narrationUserPaused && !this.suspended && !this.saveData,
+      );
+      if (!this.isNarrationActive(media, token)) return false;
+      this.applyNarrationVolume();
+      this.setNarrationDucked(!media.ended);
+      return true;
+    } catch {
+      this.setNarrationDucked(false);
+      return false;
+    }
+  }
+  /** Starts the single narration voice channel. Call from an explicit user gesture. */
+  playNarration(asset: AudioAsset, gain = 1, startAt = 0): NarrationPlayback | undefined {
+    this.stopNarration();
+    if (!isApprovedAudioAsset(asset)) return undefined;
+    let media: Media;
+    try {
+      media = this.createMedia(asset.src);
+    } catch {
+      return undefined;
+    }
+    const token = ++this.narrationToken;
+    this.narrationMedia = media;
+    this.narrationAsset = asset;
+    this.narrationGain = Number.isFinite(gain) ? Math.max(0, Math.min(1, gain)) : 0;
+    this.narrationMuted = false;
+    this.narrationUserPaused = false;
+    media.preload = 'none';
+    media.loop = false;
+    try {
+      media.currentTime = Math.max(0, Number.isFinite(startAt) ? startAt : 0);
+    } catch {
+      // Some browsers defer seeking until metadata is available.
+    }
+    this.applyNarrationVolume();
+    this.setNarrationDucked(true);
+    const ready = this.playMedia(media, asset, () =>
+      this.isNarrationActive(media, token) &&
+      !this.narrationUserPaused && !this.suspended && !this.saveData,
+    ).then(() => {
+      if (!this.isNarrationActive(media, token)) return false;
+      this.applyNarrationVolume();
+      if (media.ended) this.setNarrationDucked(false);
+      return true;
+    }).catch(() => {
+      this.stopNarrationMedia(media, token);
+      return false;
+    });
+    const narrationEnded = () => {
+      const ended = media.ended === true;
+      if (ended) this.setNarrationDucked(false);
+      return media.paused === true || ended;
+    };
+    return {
+      ready,
+      get currentTime() { return media.currentTime; },
+      get paused() { return narrationEnded(); },
+      pause: () => {
+        if (!this.isNarrationActive(media, token)) return;
+        this.narrationUserPaused = true;
+        media.pause();
+        this.setNarrationDucked(false);
+      },
+      resume: () => this.resumeNarrationMedia(media, asset, token),
+      setVolume: (value: number) => {
+        if (!this.isNarrationActive(media, token)) return;
+        this.narrationGain = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+        this.applyNarrationVolume();
+      },
+      setMuted: (value: boolean) => {
+        if (!this.isNarrationActive(media, token)) return;
+        this.narrationMuted = value;
+        this.applyNarrationVolume();
+      },
+      stop: () => this.stopNarrationMedia(media, token),
+    };
+  }
+  stopNarration() {
+    if (this.narrationMedia)
+      this.stopNarrationMedia(this.narrationMedia, this.narrationToken);
   }
   playEffect(effect: SoundEffect, gain = 1) {
     if (
@@ -452,12 +596,21 @@ export class AudioManager {
     this.suspended = true;
     this.pauseMusic();
     this.effects.forEach((media) => media.pause());
+    this.narrationMedia?.pause();
+    this.setNarrationDucked(false);
   }
   resume() {
     this.suspended = false;
     this.startMusic();
+    if (this.narrationMedia && this.narrationAsset && !this.narrationUserPaused)
+      void this.resumeNarrationMedia(
+        this.narrationMedia,
+        this.narrationAsset,
+        this.narrationToken,
+      );
   }
   dispose() {
+    this.stopNarration();
     this.stop(this.current);
     this.stop(this.outgoing);
     this.effects.forEach((media) => this.stop(media));
@@ -485,6 +638,7 @@ export function routeMusicContext(
   pathname: string,
   step?: string,
 ): MusicContext {
+  if (pathname.startsWith('/journey/stories/creation')) return 'exploration';
   if (pathname.startsWith('/journey/arena/tower')) return 'tower';
   if (pathname.startsWith('/journey/arena')) return 'arena';
   if (pathname.startsWith('/journey/guild/ebd')) return 'ebd';
