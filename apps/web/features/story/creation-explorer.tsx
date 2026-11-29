@@ -87,10 +87,6 @@ const KEYS: Record<string, Point> = {
   arrowright: { x: 5, y: 0 },
 };
 
-function focusChallenge(form: HTMLFormElement | null) {
-  form?.focus();
-}
-
 export function CreationExplorerScreen() {
   return (
     <ArchiveAccess>
@@ -305,6 +301,9 @@ export function CreationExplorerView({
   const [feedback, setFeedback] = useState<'retry' | 'correct'>();
   const [saved, setSaved] = useState(remote?.initial);
   const [savingDay, setSavingDay] = useState(false);
+  const [challengePanelOpen, setChallengePanelOpen] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [submissionUncertain, setSubmissionUncertain] = useState(false);
   const dayRequest = useRef(false);
   const [attemptRejected, setAttemptRejected] = useState(false);
   const [pendingDayAnswer, setPendingDayAnswer] = useState<number>();
@@ -348,10 +347,16 @@ export function CreationExplorerView({
   }>();
   const stage = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
+  const challengeDialog = useRef<HTMLElement>(null);
+  const confirmationDialog = useRef<HTMLDivElement>(null);
+  const confirmationButton = useRef<HTMLButtonElement>(null);
   const returnToDay = useRef(false);
 
   useEffect(() => {
-    if (diaryOpen || section) {
+    if (challengePanelOpen && !diaryOpen && !section) {
+      if (confirmationOpen) confirmationButton.current?.focus();
+      else challengeDialog.current?.focus();
+    } else if (diaryOpen || section) {
       const current = pages.current?.querySelector('[data-current="true"]');
       const heading =
         current?.querySelector<HTMLElement>('#creation-question') ??
@@ -366,13 +371,13 @@ export function CreationExplorerView({
         )
       )?.focus();
     }
-  }, [diaryOpen, section]);
+  }, [challengePanelOpen, confirmationOpen, diaryOpen, section]);
 
   const day = days[dayIndex]!;
   const dayNumber = dayIndex + 1;
   const dayConfirmed = Boolean(saved?.completedDays.includes(dayNumber));
   const attemptConsumed = attemptRejected || Boolean(saved?.consumedDays?.includes(dayNumber));
-  const canEvaluate = !explorationOnly && (!remote ||
+  const canEvaluate = !explorationOnly && !submissionUncertain && (!remote ||
     (saved?.consumedDays !== undefined && completedDays === dayIndex && !attemptConsumed));
   const canRender3D = browserGraphics === 'available' && !unavailable3DDays.has(dayNumber);
   const dayOne3D = dayNumber === 1 && canRender3D;
@@ -387,10 +392,79 @@ export function CreationExplorerView({
     ({ id, point }) => (!id || !visited.includes(id)) && pointIsNear(position, point),
   );
 
+  async function verifyOfficialState() {
+    if (!remote) return;
+    setSaveError('Consultando o estado oficial da avaliação…');
+    try {
+      const state = await refreshRemote();
+      if (state.completedDays.includes(dayNumber)) {
+        setSubmissionUncertain(false);
+        setFeedback('correct');
+        setSaveError('O servidor confirmou a conclusão deste dia.');
+      } else if (state.consumedDays?.includes(dayNumber)) {
+        setSubmissionUncertain(false);
+        setAttemptRejected(true);
+        setSaveError('O servidor confirmou que a tentativa foi registrada. Revise a passagem bíblica.');
+      } else if (state.consumedDays !== undefined) {
+        setSubmissionUncertain(false);
+        setSaveError('O servidor confirmou que esta tentativa não foi registrada. Revise sua resposta antes de confirmar novamente.');
+      } else {
+        setSubmissionUncertain(true);
+        setSaveError('O servidor ainda não informa o estado das tentativas. Não envie outra resposta agora.');
+      }
+    } catch {
+      setSubmissionUncertain(true);
+      setSaveError('Não foi possível confirmar o resultado. Consulte novamente antes de qualquer nova tentativa.');
+    }
+  }
+
+  function openChallenge() {
+    setConfirmationOpen(false);
+    setChallengePanelOpen(true);
+  }
+
+  function closeChallenge() {
+    if (savingDay) return;
+    setConfirmationOpen(false);
+    setChallengePanelOpen(false);
+    returnToDay.current = true;
+  }
+
+  function trapChallengeTab(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== 'Tab') return;
+    event.stopPropagation();
+    const scope = confirmationOpen ? confirmationDialog.current : challengeDialog.current;
+    const focusable = scope?.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), a[href], [tabindex="0"]',
+    );
+    if (!focusable?.length) {
+      event.preventDefault();
+      scope?.focus();
+      return;
+    }
+    const first = focusable[0]!;
+    const last = focusable[focusable.length - 1]!;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   useEffect(() => {
-    if (!diaryOpen && !section && !objectivesOpen) return;
+    if (!diaryOpen && !section && !objectivesOpen && !challengePanelOpen && !confirmationOpen) return;
     const closePanels = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      if (confirmationOpen) {
+        if (savingDay) return;
+        setConfirmationOpen(false);
+      } else if (challengePanelOpen) {
+        if (savingDay) return;
+        returnToDay.current = true;
+        setChallengePanelOpen(false);
+      }
       if (diaryOpen) returnToDay.current = true;
       if (diaryOpen) setDiaryOpen(false);
       if (section) setSection(null);
@@ -399,7 +473,7 @@ export function CreationExplorerView({
     };
     window.addEventListener('keydown', closePanels);
     return () => window.removeEventListener('keydown', closePanels);
-  }, [diaryOpen, section, objectivesOpen]);
+  }, [diaryOpen, section, objectivesOpen, challengePanelOpen, confirmationOpen, savingDay]);
 
   function markSceneUnavailable(failedDay: number) {
     setUnavailable3DDays((current) => {
@@ -410,6 +484,9 @@ export function CreationExplorerView({
   }
   function changeScene(next: number) {
     if (dayRequest.current) return;
+    setChallengePanelOpen(false);
+    setConfirmationOpen(false);
+    setSubmissionUncertain(false);
     setSaveError('');
     setDayIndex(next);
     setDayOnePlaying(false);
@@ -422,6 +499,7 @@ export function CreationExplorerView({
     setAttemptRejected(false);
     setFeedback(undefined);
     setMessage(days[next].objective);
+    returnToDay.current = true;
     stage.current?.focus();
   }
 
@@ -507,22 +585,33 @@ export function CreationExplorerView({
     event.currentTarget.focus({ preventScroll: true });
   }
 
-  async function submitAnswer(event: FormEvent<HTMLFormElement>) {
+  function submitAnswer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
       !day || !challengeOpen || answer === undefined || dayRequest.current ||
-      !canEvaluate
+      confirmationOpen || !canEvaluate
     )
       return;
     if (!remote) {
       setFeedback(answer === (study ?? CREATION_DEMO_FEEDBACK[day.id]).correctIndex ? 'correct' : 'retry');
       return;
     }
+    setConfirmationOpen(true);
+  }
+
+  async function confirmOfficialAnswer() {
+    const selectedAnswer = answer;
+    if (
+      !remote || selectedAnswer === undefined || !challengeOpen ||
+      !canEvaluate || dayRequest.current
+    )
+      return;
     dayRequest.current = true;
-    setPendingDayAnswer(answer);
+    setPendingDayAnswer(selectedAnswer);
     setSavingDay(true);
     setFeedback(undefined);
     setSaveError('');
+    let submissionStarted = false;
     try {
       const current = await refreshRemote();
       if (
@@ -533,11 +622,12 @@ export function CreationExplorerView({
         setPendingDayAnswer(undefined);
         return;
       }
+      submissionStarted = true;
       const result = await remote.repository.submitDay(
         traveler.id,
         remote.initial.revision,
         dayNumber,
-        answer + 1,
+        selectedAnswer + 1,
       );
       if (result.completed) {
         const state = await refreshRemote();
@@ -548,18 +638,23 @@ export function CreationExplorerView({
       setAttemptRejected(!result.completed);
       setFeedback(result.completed ? 'correct' : 'retry');
     } catch (error) {
+      setPendingDayAnswer(undefined);
       if (error instanceof CreationAttemptLimitReached) {
-        setPendingDayAnswer(undefined);
         setAttemptRejected(true);
         await refreshRemote().catch(() => {});
         return;
       }
-      setSaveError(
-        'Não foi possível confirmar o checkpoint. Tente novamente ou recarregue a Jornada.',
-      );
+      if (!submissionStarted) {
+        setSaveError('N\u00e3o foi poss\u00edvel confirmar os dados atuais do checkpoint. Consulte o estado oficial antes de tentar novamente.');
+        return;
+      }
+      setSubmissionUncertain(true);
+      await verifyOfficialState();
     } finally {
       dayRequest.current = false;
       setSavingDay(false);
+      setPendingDayAnswer(undefined);
+      setConfirmationOpen(false);
     }
   }
 
@@ -758,7 +853,7 @@ export function CreationExplorerView({
             ? `Dias confirmados pelo servidor: ${completedDays} de 7. Continuando no Dia ${dayNumber}.`
             : 'A demonstração sempre começa no Dia 1 e reinicia ao atualizar a página ou trocar de dispositivo. As respostas locais não geram progresso oficial.'}
       </div>
-      <div className={css.layout} hidden={diaryOpen || section !== null}>
+      <div className={css.layout} hidden={diaryOpen || section !== null} inert={challengePanelOpen}>
         <section className={css.playArea} aria-label="Exploração">
           {waitingForBrowserGraphics ? (
             <p role="status">Preparando o mundo da Criação…</p>
@@ -919,6 +1014,11 @@ export function CreationExplorerView({
               </ul>
             )}
           </>
+          {challengeOpen && (canEvaluate || attemptConsumed || dayConfirmed || submissionUncertain) && (
+            <button type="button" onClick={openChallenge}>
+              {dayConfirmed ? 'Ver conclusão do dia' : attemptConsumed ? 'Revisar desafio bíblico' : 'Abrir desafio bíblico'}
+            </button>
+          )}
           {remote && (checkpointError || saved?.consumedDays === undefined) && (
             <div>
               <p role="alert">
@@ -944,68 +1044,6 @@ export function CreationExplorerView({
               {feedback === 'retry' && 'Sua resposta foi incorreta. '}
               Você já utilizou sua tentativa oficial neste dia. Ainda pode explorar a história e revisar a passagem bíblica. Uma nova avaliação dependerá de uma revisão autorizada.
             </p>
-          )}
-          {challengeOpen && canEvaluate && (
-            <form
-              className={dayOne3D ? css.dayOneChallenge : undefined}
-              onSubmit={submitAnswer}
-              tabIndex={-1}
-              ref={focusChallenge}
-              aria-label={
-                remote ? 'Desafio da Criação' : 'Desafio demonstrativo'
-              }
-            >
-              {dayOne3D && (
-                <div className={css.dayOneChallengeHeader}>
-                  <div className={css.dayOnePortrait}>
-                    <AvatarRuntime traveler={traveler} mode="thumbnail" label={`Viajante ${traveler.name}`} />
-                  </div>
-                  <p><strong>Desafio do Dia 1</strong><span>Gênesis 1:3–5</span></p>
-                </div>
-              )}
-              <fieldset disabled={savingDay}>
-                <legend>{study?.question ?? day.question}</legend>
-                {(study?.options ?? day.options).map((option, index) => (
-                  <label key={option}>
-                    <input
-                      type="radio"
-                      name="creation-answer"
-                      checked={answer === index}
-                      disabled={pendingDayAnswer !== undefined && pendingDayAnswer !== index}
-                      onChange={() => {
-                        setAnswer(index);
-                        setFeedback(undefined);
-                      }}
-                    />
-                    {option}
-                  </label>
-                ))}
-                <button type="submit" disabled={answer === undefined}>
-                  Conferir resposta
-                </button>
-              </fieldset>
-              <p role="status" className={css.feedback} data-result={feedback}>
-                {saveError}
-                {feedback === 'correct' && !remote &&
-                  ('Resposta correta. ' + (study ?? CREATION_DEMO_FEEDBACK[day.id]).explanation)}
-                {feedback === 'retry' && !remote &&
-                  'Tente novamente. Você pode responder quantas vezes quiser.'}
-              </p>
-              {feedback === 'correct' && !remote && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    dayNumber < days.length
-                      ? changeScene(dayNumber)
-                      : openHarmony()
-                  }
-                >
-                  {dayNumber < days.length
-                    ? `Prosseguir para o Dia ${dayNumber + 1}`
-                    : 'Abrir Harmonia da Criação'}
-                </button>
-              )}
-            </form>
           )}
           {dayConfirmed && (
             <div>
@@ -1043,8 +1081,134 @@ export function CreationExplorerView({
           )}
         </aside>
       </div>
+      {challengePanelOpen && !diaryOpen && section === null && (
+        <div className={css.challengeBackdrop}>
+          <section
+            ref={challengeDialog}
+            className={css.challengeDialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="creation-challenge-title"
+            tabIndex={-1}
+            onKeyDown={trapChallengeTab}
+          >
+            <button type="button" className={css.challengeClose} onClick={closeChallenge} disabled={savingDay} aria-label="Fechar desafio">
+              Fechar
+            </button>
+            <p className={css.challengeEyebrow}>Dia {dayNumber} · Desafio b&iacute;blico</p>
+            <h2 id="creation-challenge-title">{day.title}</h2>
+            <p className={css.challengeReference}>
+              <a href={creationPassageUrl(day.passage)} target="_blank" rel="noreferrer">
+                Ler {day.reference} (NVI)
+              </a>
+            </p>
+
+            {confirmationOpen && remote && (
+              <div className={css.challengeConfirmBackdrop}>
+                <div
+                  ref={confirmationDialog}
+                  className={css.challengeConfirmation}
+                  role="alertdialog"
+                  aria-modal="true"
+                  aria-labelledby="creation-answer-confirmation"
+                  tabIndex={-1}
+                  onKeyDown={trapChallengeTab}
+                >
+                  <h3 id="creation-answer-confirmation">Confirmar avalia&ccedil;&atilde;o</h3>
+                  <p>{'Voc\u00ea deseja confirmar esta resposta? Esta avalia\u00e7\u00e3o permite apenas uma tentativa oficial para este dia e revis\u00e3o.'}</p>
+                  {savingDay && <p role="status">{'Enviando e aguardando confirma\u00e7\u00e3o do servidor\u2026'}</p>}
+                  <div className={css.challengeActions}>
+                    <button type="button" disabled={savingDay} onClick={() => setConfirmationOpen(false)}>Cancelar</button>
+                    <button ref={confirmationButton} type="button" disabled={savingDay || submissionUncertain} onClick={() => void confirmOfficialAnswer()}>
+                      {savingDay ? 'Aguardando servidor\u2026' : 'Confirmar resposta'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {dayConfirmed ? (
+              <div className={css.challengeComplete} role="status">
+                <span aria-hidden="true">{'\u2713'}</span>
+                <h3>Dia conclu&iacute;do</h3>
+                <p>Checkpoint confirmado pelo servidor · {day.reference}.</p>
+                {dayNumber < days.length ? (
+                  <button type="button" onClick={() => changeScene(dayNumber)}>Pr&oacute;ximo Dia</button>
+                ) : remote && harmonyUnlocked ? (
+                  <button type="button" onClick={() => { closeChallenge(); void openHarmony(); }}>Continuar para a Harmonia</button>
+                ) : null}
+              </div>
+            ) : remote && attemptConsumed ? (
+              <div className={css.challengeResult} role="status">
+                <h3>{feedback === 'retry' ? 'Resposta incorreta' : 'Tentativa oficial utilizada'}</h3>
+                <p>{feedback === 'retry' ? 'Resposta incorreta. A tentativa oficial foi consumida. Revise ' : 'A avalia\u00e7\u00e3o deste dia j\u00e1 foi registrada. Revise '}{day.reference}{' e os marcos no Di\u00e1rio B\u00edblico. O pr\u00f3ximo dia continua bloqueado at\u00e9 a conclus\u00e3o oficial.'}</p>
+              </div>
+            ) : submissionUncertain ? (
+              <div className={css.challengeResult}>
+                <p role="alert">{saveError || 'O resultado da avalia\u00e7\u00e3o ainda n\u00e3o foi confirmado. N\u00e3o envie outra resposta antes de consultar o servidor.'}</p>
+                <button type="button" disabled={savingDay} onClick={() => void verifyOfficialState()}>Consultar estado oficial</button>
+              </div>
+            ) : remote && (checkpointError || saved?.consumedDays === undefined) ? (
+              <div className={css.challengeResult}>
+                <p role="alert">{saveError || 'N\u00e3o foi poss\u00edvel confirmar o estado oficial das tentativas. A avalia\u00e7\u00e3o permanece bloqueada.'}</p>
+                <button type="button" disabled={savingDay} onClick={() => void verifyOfficialState()}>Consultar estado oficial</button>
+              </div>
+            ) : challengeOpen && canEvaluate ? (
+              <form
+                className={dayOne3D ? css.dayOneChallenge : css.challengeForm}
+                onSubmit={submitAnswer}
+                tabIndex={-1}
+                aria-label={remote ? 'Desafio da Cria\u00e7\u00e3o' : 'Desafio demonstrativo'}
+              >
+                {dayOne3D && (
+                  <div className={css.dayOneChallengeHeader}>
+                    <div className={css.dayOnePortrait}>
+                      <AvatarRuntime traveler={traveler} mode="thumbnail" label={'Viajante ' + traveler.name} />
+                    </div>
+                    <p><strong>Desafio do Dia 1</strong><span>G&ecirc;nesis 1:3&ndash;5</span></p>
+                  </div>
+                )}
+                <fieldset disabled={savingDay || submissionUncertain}>
+                  <legend>{study?.question ?? day.question}</legend>
+                  {(study?.options ?? day.options).map((option, index) => (
+                    <label key={option}>
+                      <input
+                        type="radio"
+                        name="creation-answer"
+                        checked={answer === index}
+                        disabled={pendingDayAnswer !== undefined && pendingDayAnswer !== index}
+                        onChange={() => {
+                          setAnswer(index);
+                          setFeedback(undefined);
+                        }}
+                      />
+                      {option}
+                    </label>
+                  ))}
+                  <button type="submit" disabled={answer === undefined || savingDay || submissionUncertain}>
+                    Conferir resposta
+                  </button>
+                </fieldset>
+                {saveError && <p role="alert" className={css.challengeError}>{saveError}</p>}
+                {feedback === 'correct' && !remote && (
+                  <div className={css.challengeResult} role="status">
+                    <h3>Resposta correta</h3>
+                    <p>{(study ?? CREATION_DEMO_FEEDBACK[day.id]).explanation} · {day.reference}</p>
+                    <button type="button" onClick={() => dayNumber < days.length ? changeScene(dayNumber) : openHarmony()}>
+                      {dayNumber < days.length ? 'Pr\u00f3ximo Dia ' + (dayNumber + 1) : 'Abrir Harmonia da Cria\u00e7\u00e3o'}
+                    </button>
+                  </div>
+                )}
+                {feedback === 'retry' && !remote && <p role="status" className={css.challengeResult}>{'Resposta incorreta. Revise '}{day.reference}{' e tente novamente na demonstra\u00e7\u00e3o.'}</p>}
+              </form>
+            ) : (
+              <p role="status" className={css.challengeResult}>Explore os marcos deste dia para liberar o desafio.</p>
+            )}
+          </section>
+        </div>
+      )}
       {!diaryOpen && section === null && (
-        <nav className={css.gameHud} aria-label="Controles da exploração">
+        <nav className={css.gameHud} aria-label="Controles da exploração" inert={challengePanelOpen}>
           <Link href="/journey">← Jornada</Link>
           <span className={css.hudInfo}>
             <strong>Dia {dayNumber} — {day.title}</strong>
