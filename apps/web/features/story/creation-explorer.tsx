@@ -353,6 +353,8 @@ export function CreationExplorerView({
   }>();
   const stage = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
+  const objectivesButton = useRef<HTMLButtonElement>(null);
+  const objectivesHeading = useRef<HTMLHeadingElement>(null);
   const challengeDialog = useRef<HTMLElement>(null);
   const confirmationDialog = useRef<HTMLDivElement>(null);
   const confirmationButton = useRef<HTMLButtonElement>(null);
@@ -393,6 +395,18 @@ export function CreationExplorerView({
   const challengeOpen = day.markers.every(({ id }) =>
     visited.includes(id),
   );
+  const challengeActionLabel = !challengeOpen ? undefined
+    : dayConfirmed ? 'Ver conclusão do dia'
+    : attemptConsumed ? 'Revisar desafio bíblico'
+    : submissionUncertain || (canEvaluate && checkpointError) ? 'Consultar avaliação'
+    : canEvaluate ? 'Abrir desafio bíblico'
+    : undefined;
+  const objectiveMessage = dayNumber !== 1 || !challengeOpen ? message
+    : dayConfirmed ? 'Conclusão oficial registrada.'
+    : attemptConsumed ? 'Marco visitado. Você pode revisar o desafio bíblico.'
+    : challengeActionLabel === 'Abrir desafio bíblico' ? 'Marco visitado. O desafio bíblico está disponível.'
+    : explorationOnly ? 'Marco visitado. A avaliação oficial está indisponível neste modo.'
+    : 'Marco visitado. Consulte o estado da avaliação em Objetivos.';
   const points = day.markers;
   const nearby = points.find(
     ({ id, point }) => (!id || !visited.includes(id)) && pointIsNear(position, point),
@@ -445,6 +459,16 @@ export function CreationExplorerView({
     setChallengePanelOpen(true);
   }
 
+  const challengeAction = challengeActionLabel && (
+    <button className={css.challengeEntry} type="button" aria-haspopup="dialog" onClick={openChallenge}>
+      {challengeActionLabel}
+    </button>
+  );
+
+  useEffect(() => {
+    if (objectivesOpen) objectivesHeading.current?.focus();
+  }, [objectivesOpen]);
+
   function closeChallenge() {
     if (savingDay) return;
     setConfirmationOpen(false);
@@ -490,7 +514,10 @@ export function CreationExplorerView({
       if (diaryOpen) returnToDay.current = true;
       if (diaryOpen) setDiaryOpen(false);
       if (section) setSection(null);
-      if (objectivesOpen) setObjectivesOpen(false);
+      if (objectivesOpen) {
+        setObjectivesOpen(false);
+        if (!challengePanelOpen && !diaryOpen && !section) objectivesButton.current?.focus();
+      }
       event.preventDefault();
     };
     window.addEventListener('keydown', closePanels);
@@ -1026,11 +1053,26 @@ export function CreationExplorerView({
             Observações locais nesta sessão: {observedMarkerIds.length} de {day.markers.length}. Elas não concluem marcos nem liberam a avaliação.
           </p>
         </section>
+        <nav className={css.gameHud} aria-label="Controles da exploração" data-objectives-open={objectivesOpen}>
+          <Link href="/journey">← Jornada</Link>
+          <span className={css.hudInfo}>
+            <strong>Dia {dayNumber} — {day.title}</strong>
+            <small>{day.reference} · {visited.length}/{points.length} marcos</small>
+            <small role="status" aria-live="polite">{nearby ? `${nearby.label} ao alcance · E para interagir` : objectiveMessage}</small>
+          </span>
+          {nearby && <span className={css.hudPrompt} role="status" aria-live="polite">E — Interagir: {nearby.label}</span>}
+          {dayNumber === 1 && !objectivesOpen && challengeAction}
+          <button ref={objectivesButton} type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
+            {objectivesOpen ? 'Fechar objetivos' : 'Objetivos'}
+          </button>
+          <button type="button" onClick={() => setDiaryOpen(true)}>Diário</button>
+        </nav>
         <aside id="creation-objectives" className={css.panel} hidden={!objectivesOpen}>
-            <h2>Objetivo do dia</h2>
+          <h2 ref={objectivesHeading} tabIndex={-1}>Objetivo do dia</h2>
           <p className={css.objective} role="status">
-            {message}
+            {objectiveMessage}
           </p>
+          {objectivesOpen && challengeAction}
           <>
             <p>
               <a href={creationPassageUrl(day.passage)}>
@@ -1057,11 +1099,6 @@ export function CreationExplorerView({
               </ul>
             )}
           </>
-          {challengeOpen && (canEvaluate || attemptConsumed || dayConfirmed || submissionUncertain) && (
-            <button type="button" onClick={openChallenge}>
-              {dayConfirmed ? 'Ver conclusão do dia' : attemptConsumed ? 'Revisar desafio bíblico' : 'Abrir desafio bíblico'}
-            </button>
-          )}
           {remote && (checkpointError || saved?.consumedDays === undefined) && (
             <div>
               <p role="alert">
@@ -1249,21 +1286,6 @@ export function CreationExplorerView({
             )}
           </section>
         </div>
-      )}
-      {!diaryOpen && section === null && (
-        <nav className={css.gameHud} aria-label="Controles da exploração" inert={challengePanelOpen}>
-          <Link href="/journey">← Jornada</Link>
-          <span className={css.hudInfo}>
-            <strong>Dia {dayNumber} — {day.title}</strong>
-            <small>{day.reference} · {visited.length}/{points.length} marcos</small>
-            <small role="status" aria-live="polite">{nearby ? `${nearby.label} ao alcance · E para interagir` : message}</small>
-          </span>
-          {nearby && <span className={css.hudPrompt} role="status" aria-live="polite">E — Interagir: {nearby.label}</span>}
-          <button type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => setObjectivesOpen((open) => !open)}>
-            {objectivesOpen ? 'Fechar objetivos' : 'Objetivos'}
-          </button>
-          <button type="button" onClick={() => setDiaryOpen(true)}>Diário</button>
-        </nav>
       )}
       {remote && pendingQuiz && (
         <div>

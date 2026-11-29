@@ -501,7 +501,7 @@ export default function CreationDayOne({
       ) : (
         <>
           <p className={css.hint} role="status" aria-live="polite" aria-atomic="true">
-            {completed ? 'Luz e trevas separadas. Responda ao desafio.' :
+            {completed ? 'Luz e trevas separadas. Marco da luz visitado.' :
               near ? 'Marco da luz ao alcance · E para observar · Shift corre.' : 'Encontre o Marco da luz · Shift corre.'}
           </p>
           <div className={css.pad} role="group" aria-label="Controles de movimento">

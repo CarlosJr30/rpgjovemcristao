@@ -41,10 +41,13 @@ vi.mock('./use-story-progress', () => ({
 }));
 
 vi.mock('./creation-day-one', () => ({
-  default: ({ onUnavailable }: { onUnavailable: () => void }) => (
-    <button type="button" data-testid="creation-3d-day-1" onClick={onUnavailable}>
-      Simulate Day 1 renderer failure
-    </button>
+  default: ({ onComplete, onUnavailable }: { onComplete: () => void; onUnavailable: () => void }) => (
+    <>
+      <button type="button" data-testid="creation-3d-day-1" onClick={onUnavailable}>
+        Simulate Day 1 renderer failure
+      </button>
+      <button type="button" onClick={onComplete}>Concluir observação do Marco da Luz</button>
+    </>
   ),
 }));
 
@@ -465,6 +468,36 @@ const makeRepository = () => ({
   submitDay: vi.fn(),
   submitHarmony: vi.fn(),
   submitQuiz: vi.fn(),
+});
+
+test('Day 1 offers the authorized challenge after the Marco da Luz without approving the day', async () => {
+  vi.stubGlobal('WebGL2RenderingContext', class WebGL2RenderingContext {});
+  const repository = makeRepository();
+  const initial = { ...remoteSnapshot, completedDays: [] };
+  repository.read.mockResolvedValue(initial);
+  render(<CreationExplorerView traveler={traveler} remote={{ accountId: 'owner', initial, repository }} />);
+
+  const hud = screen.getByRole('navigation', { name: 'Controles da exploração' });
+  const openChallenge = 'Abrir desafio bíblico';
+  expect(screen.queryByRole('button', { name: openChallenge })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole('button', { name: 'Concluir observação do Marco da Luz' }));
+  expect(hud).toHaveTextContent('1/1 marcos');
+  expect(within(hud).getByRole('button', { name: openChallenge })).toBeVisible();
+
+  fireEvent.click(within(hud).getByRole('button', { name: 'Objetivos' }));
+  const heading = screen.getByRole('heading', { name: 'Objetivo do dia' });
+  expect(heading).toHaveFocus();
+  expect(hud).toHaveAttribute('data-objectives-open', 'true');
+  const objectives = within(heading.closest('aside')!);
+  expect(within(hud).queryByRole('button', { name: openChallenge })).not.toBeInTheDocument();
+  fireEvent.click(objectives.getByRole('button', { name: openChallenge }));
+
+  const dialog = screen.getByRole('dialog', { name: 'Luz e trevas' });
+  expect(dialog).toHaveFocus();
+  expect(within(dialog).getAllByRole('radio').length).toBeGreaterThan(0);
+  expect(within(dialog).queryByRole('button', { name: /Próximo dia/i })).not.toBeInTheDocument();
+  expect(repository.submitDay).not.toHaveBeenCalled();
+  expect(screen.getByText(/Dias confirmados pelo servidor: 0 de 7/)).toBeInTheDocument();
 });
 
 test('keeps local observations separate from marker completion and challenge access', async () => {
