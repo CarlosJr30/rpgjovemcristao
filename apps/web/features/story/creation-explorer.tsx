@@ -293,6 +293,7 @@ export function CreationExplorerView({
     () => new Set(),
   );
   const [dayOnePlaying, setDayOnePlaying] = useState(false);
+  const playDayOne = useRef<(() => boolean) | null>(null);
   const [requestedMarker, setRequestedMarker] = useState<{ id: string; nonce: number }>();
   const markerRequestNonce = useRef(0);
   const [position, setPosition] = useState<Point>(START);
@@ -568,7 +569,10 @@ export function CreationExplorerView({
       return;
     }
     if (dayOne3D) {
-      if (!challengeOpen) setDayOnePlaying(true);
+      if (!challengeOpen) {
+        if (playDayOne.current) playDayOne.current();
+        else setDayOnePlaying(true);
+      }
       return;
     }
     activate(point);
@@ -888,9 +892,11 @@ export function CreationExplorerView({
                 appearance={traveler.appearance}
                 identity={traveler.avatar}
                 playing={dayOnePlaying}
+                cinematicRef={playDayOne}
                 completed={Boolean(challengeOpen)}
                 onObserveMarker={() => observeMarker(day.markers[0]!.id)}
                 onStart={() => setDayOnePlaying(true)}
+                onCancel={() => setDayOnePlaying(false)}
                 onComplete={() => {
                   setDayOnePlaying(false);
                   if (day) activate(day.markers[0].point);

@@ -112,4 +112,24 @@ export class CreationCamera {
     this.camera.position.lerp(position, 1 - Math.exp(-dt * 4));
     this.camera.lookAt(this.smoothedFocus);
   }
+
+  /** Restore the actual exploration pose without changing the player's orbit. */
+  capturePresentationReturn() {
+    const position = this.camera.position.clone();
+    const focus = this.smoothedFocus.clone();
+    const exitPosition = new T.Vector3();
+    const exitFocus = new T.Vector3();
+    let returning = false;
+    return (progress: number) => {
+      if (!returning) {
+        exitPosition.copy(this.camera.position);
+        exitFocus.copy(this.smoothedFocus);
+        returning = true;
+      }
+      const blend = T.MathUtils.smoothstep(progress, 0, 1);
+      this.camera.position.lerpVectors(exitPosition, position, blend);
+      this.smoothedFocus.lerpVectors(exitFocus, focus, blend);
+      this.camera.lookAt(this.smoothedFocus);
+    };
+  }
 }

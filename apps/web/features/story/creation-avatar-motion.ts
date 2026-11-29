@@ -16,13 +16,13 @@ export class CreationAvatarMotion {
     private readonly cloak: T.Mesh,
   ) {}
 
-  update(mode: CreationMovementMode, dt: number, reducedMotion: boolean) {
+  update(mode: CreationMovementMode, dt: number, reducedMotion: boolean, interactionTime?: number) {
     this.elapsed += dt;
     const moving = mode === 'walk' || mode === 'run';
     const nextInteraction = mode === 'interact';
     if (nextInteraction && !this.interacting) this.interactionElapsed = 0;
     this.interacting = nextInteraction;
-    if (nextInteraction) this.interactionElapsed += dt;
+    if (nextInteraction) this.interactionElapsed = interactionTime ?? this.interactionElapsed + dt;
 
     this.walkBlend = T.MathUtils.damp(this.walkBlend, moving ? 1 : 0, 11, dt);
     this.runBlend = T.MathUtils.damp(this.runBlend, mode === 'run' ? 1 : 0, 9, dt);
