@@ -77,7 +77,7 @@ export default function CreationDayOne({
   });
   const observe = useEffectEvent(onObserveMarker);
   const unavailable = useEffectEvent(onUnavailable);
-  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning, narrationEnabled, narrationVolume }));
+  const phase = useEffectEvent(() => ({ playing, completed, mobileRunning, narrationVolume }));
 
   useEffect(() => {
     const container = host.current!;
@@ -249,10 +249,10 @@ export default function CreationDayOne({
       const frame = last === 0 ? 16 : now - last;
       const dt = last === 0 ? 0 : Math.min(frame / 1000, 0.05);
       last = now;
-      const { playing, completed, mobileRunning, narrationEnabled, narrationVolume } = phase();
+      const { playing, completed, mobileRunning, narrationVolume } = phase();
       if (!playing && !cinematic.active) requestHandled = false;
       if (playing && !completed && !requestHandled)
-        startPresentation.current?.(narrationEnabled, narrationVolume);
+        startPresentation.current?.(false, narrationVolume);
       const presenting = cinematic.active;
       cinematic.tick(dt);
       if (lastState !== cinematic.state) {
@@ -426,6 +426,7 @@ export default function CreationDayOne({
             <input
               type="checkbox"
               checked={narrationEnabled}
+              disabled={!DAY_ONE_CINEMATIC.audio}
               onChange={(event) => {
                 setNarrationEnabled(event.currentTarget.checked);
                 narration.setEnabled(event.currentTarget.checked);
@@ -436,7 +437,7 @@ export default function CreationDayOne({
           <p role="status">
             {DAY_ONE_CINEMATIC.audio
               ? 'A narração usa a faixa aprovada desta sequência.'
-              : 'Sem faixa de voz aprovada para este dia. As legendas continuam disponíveis.'}
+              : 'A narração em português do Brasil aguarda uma gravação aprovada. As legendas continuam disponíveis.'}
           </p>
           <label className={css.volumeControl}>
             Volume da narração

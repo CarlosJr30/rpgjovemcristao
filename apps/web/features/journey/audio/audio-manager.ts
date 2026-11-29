@@ -60,12 +60,14 @@ type Media = Pick<
   canPlayType?: (type: string) => CanPlayTypeResult;
   paused?: boolean;
   ended?: boolean;
+  error?: MediaError | null;
 };
 
 export type NarrationPlayback = {
   ready: Promise<boolean>;
   readonly currentTime: number;
   readonly paused: boolean;
+  seek(time: number): boolean;
   pause(): void;
   resume(): Promise<boolean>;
   setVolume(value: number): void;
@@ -100,6 +102,7 @@ export class AudioManager {
   private narrationUserPaused = false;
   private narrationDucked = false;
   private narrationToken = 0;
+  private narrationAttempt = 0;
   private fades = new Map<Media, ReturnType<typeof setInterval>>();
   constructor(
     private catalog: AudioCatalog = {
@@ -126,7 +129,8 @@ export class AudioManager {
     asset: AudioAsset,
     active: () => boolean,
   ) {
-    if (asset.fallbackSrc && media.canPlayType?.('audio/ogg') === '')
+    if (asset.fallbackSrc && media.src.endsWith(asset.src) &&
+        media.canPlayType?.('audio/ogg') === '')
       media.src = asset.fallbackSrc;
     try {
       await media.play();
@@ -174,6 +178,7 @@ export class AudioManager {
       /* Session preference still applies. */
     }
     this.emit();
+    this.applyNarrationVolume();
     this.effects.forEach((media, effect) => {
       media.volume =
         this.preferences.masterVolume *
@@ -235,6 +240,7 @@ export class AudioManager {
     if (value) {
       this.pauseMusic();
       this.effects.forEach((media) => media.pause());
+      this.stopNarration();
     } else this.startMusic();
   }
   private pauseMusic() {
@@ -434,6 +440,10 @@ export class AudioManager {
         : this.preferences.masterVolume *
           this.narrationGain *
           Math.max(0, Math.min(1, this.narrationAsset?.defaultVolume ?? 1));
+    this.setNarrationDucked(
+      this.narrationMedia.volume > 0 && !this.narrationUserPaused &&
+      !this.suspended && !this.narrationMedia.paused && !this.narrationMedia.ended,
+    );
   }
   private setNarrationDucked(value: boolean) {
     if (this.narrationDucked === value) return;
@@ -446,7 +456,6 @@ export class AudioManager {
   private stopNarrationMedia(media: Media, token: number) {
     if (!this.isNarrationActive(media, token)) return;
     media.pause();
-    media.currentTime = 0;
     media.src = '';
     this.narrationMedia = null;
     this.narrationAsset = null;
@@ -462,24 +471,27 @@ export class AudioManager {
       this.saveData
     ) return false;
     this.narrationUserPaused = false;
+    const attempt = ++this.narrationAttempt;
     try {
       await this.playMedia(media, asset, () =>
         this.isNarrationActive(media, token) &&
         !this.narrationUserPaused && !this.suspended && !this.saveData,
       );
-      if (!this.isNarrationActive(media, token)) return false;
+      if (!this.isNarrationActive(media, token) || attempt !== this.narrationAttempt ||
+          this.narrationUserPaused || this.suspended || this.saveData) return false;
       this.applyNarrationVolume();
-      this.setNarrationDucked(!media.ended);
       return true;
     } catch {
-      this.setNarrationDucked(false);
+      if (this.isNarrationActive(media, token) && attempt === this.narrationAttempt)
+        this.setNarrationDucked(false);
       return false;
     }
   }
   /** Starts the single narration voice channel. Call from an explicit user gesture. */
-  playNarration(asset: AudioAsset, gain = 1, startAt = 0): NarrationPlayback | undefined {
+  playNarration(asset: AudioAsset, gain = 1): NarrationPlayback | undefined {
+    if (this.suspended || this.saveData || !isApprovedAudioAsset(asset)) return undefined;
+    this.hydrate();
     this.stopNarration();
-    if (!isApprovedAudioAsset(asset)) return undefined;
     let media: Media;
     try {
       media = this.createMedia(asset.src);
@@ -494,34 +506,26 @@ export class AudioManager {
     this.narrationUserPaused = false;
     media.preload = 'none';
     media.loop = false;
-    try {
-      media.currentTime = Math.max(0, Number.isFinite(startAt) ? startAt : 0);
-    } catch {
-      // Some browsers defer seeking until metadata is available.
-    }
     this.applyNarrationVolume();
-    this.setNarrationDucked(true);
-    const ready = this.playMedia(media, asset, () =>
-      this.isNarrationActive(media, token) &&
-      !this.narrationUserPaused && !this.suspended && !this.saveData,
-    ).then(() => {
-      if (!this.isNarrationActive(media, token)) return false;
-      this.applyNarrationVolume();
-      if (media.ended) this.setNarrationDucked(false);
-      return true;
-    }).catch(() => {
-      this.stopNarrationMedia(media, token);
-      return false;
-    });
-    const narrationEnded = () => {
-      const ended = media.ended === true;
-      if (ended) this.setNarrationDucked(false);
-      return media.paused === true || ended;
+    const ready = this.resumeNarrationMedia(media, asset, token);
+    const narrationInactive = () => {
+      const stopped = media.ended === true || Boolean(media.error);
+      if (stopped && this.isNarrationActive(media, token)) this.setNarrationDucked(false);
+      return media.paused === true || stopped;
     };
     return {
       ready,
       get currentTime() { return media.currentTime; },
-      get paused() { return narrationEnded(); },
+      get paused() { return narrationInactive(); },
+      seek: (time) => {
+        if (!this.isNarrationActive(media, token) || !Number.isFinite(time)) return false;
+        try {
+          media.currentTime = Math.max(0, time);
+          return true;
+        } catch {
+          return false;
+        }
+      },
       pause: () => {
         if (!this.isNarrationActive(media, token)) return;
         this.narrationUserPaused = true;
@@ -600,9 +604,10 @@ export class AudioManager {
     this.setNarrationDucked(false);
   }
   resume() {
+    const wasSuspended = this.suspended;
     this.suspended = false;
     this.startMusic();
-    if (this.narrationMedia && this.narrationAsset && !this.narrationUserPaused)
+    if (wasSuspended && this.narrationMedia && this.narrationAsset && !this.narrationUserPaused)
       void this.resumeNarrationMedia(
         this.narrationMedia,
         this.narrationAsset,

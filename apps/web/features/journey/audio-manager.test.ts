@@ -48,6 +48,59 @@ function setup() {
   return { manager, factory };
 }
 
+test('narration follows master volume, mute, pause and resume without reloading its fallback', async () => {
+  const factory = vi.fn((src: string) => ({ ...makeMedia(src), canPlayType: () => '' as const }));
+  const manager = new AudioManager({ music: {}, effects: {} }, factory);
+  managers.push(manager);
+  manager.updatePreferences({ masterVolume: 0.5 });
+  const voice = manager.playNarration({
+    ...asset('voice'),
+    fallbackSrc: '/assets/audio/voice.mp3',
+  }, 0.8)!;
+  expect(await voice.ready).toBe(true);
+  const media = factory.mock.results[0].value;
+  expect(media.src).toBe('/assets/audio/voice.mp3');
+  expect(media.volume).toBeCloseTo(0.4);
+  manager.updatePreferences({ muted: true });
+  expect(media.volume).toBe(0);
+  manager.updatePreferences({ muted: false, masterVolume: 0.25 });
+  expect(media.volume).toBeCloseTo(0.2);
+  voice.setMuted(true);
+  expect(media.volume).toBe(0);
+  voice.setMuted(false);
+  voice.setVolume(0.4);
+  expect(media.volume).toBeCloseTo(0.1);
+  expect(voice.seek(3)).toBe(true);
+  voice.pause();
+  expect(media.pause).toHaveBeenCalledOnce();
+  expect(await voice.resume()).toBe(true);
+  expect(media.play).toHaveBeenCalledTimes(2);
+  expect(voice.currentTime).toBe(3);
+  manager.resume();
+  expect(media.play).toHaveBeenCalledTimes(2);
+  voice.stop();
+  expect(voice.seek(4)).toBe(false);
+});
+
+test('narration avoids media creation while suspended or saving data and reports browser rejection', async () => {
+  const { manager, factory } = setup();
+  manager.suspend();
+  expect(manager.playNarration(asset('voice'))).toBeUndefined();
+  manager.resume();
+  manager.setSaveData(true);
+  expect(manager.playNarration(asset('voice'))).toBeUndefined();
+  expect(factory).not.toHaveBeenCalled();
+  manager.setSaveData(false);
+  factory.mockImplementationOnce((src) => ({
+    ...makeMedia(src),
+    play: vi.fn().mockRejectedValue(new DOMException('Blocked', 'NotAllowedError')),
+  }));
+  const voice = manager.playNarration(asset('voice'))!;
+  expect(await voice.ready).toBe(false);
+  voice.stop();
+  expect(factory.mock.results[0].value.src).toBe('');
+});
+
 test('saída da Arena invalida fallback de SFX cujo play ainda está pendente', async () => {
   let reject: (error: Error) => void = () => undefined;
   const factory = vi.fn((src: string) => ({

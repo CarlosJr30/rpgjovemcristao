@@ -32,7 +32,6 @@ export class CreationNarrationController {
   private lastSequence: CreationNarrationSequence | undefined;
   private playback: NarrationPlayback | undefined;
   private elapsed = 0;
-  private audioOffset = 0;
   private generation = 0;
   private voiceReady = false;
   private paused = false;
@@ -53,7 +52,7 @@ export class CreationNarrationController {
   tick(dt: number) {
     if (!this.sequence || this.paused) return this.currentTime;
     if (this.voiceReady && this.playback && !this.playback.paused) {
-      this.elapsed = Math.max(this.elapsed, this.playback.currentTime + this.audioOffset);
+      this.elapsed = Math.max(this.elapsed, this.playback.currentTime);
     } else {
       this.elapsed += Math.max(0, dt);
     }
@@ -64,8 +63,10 @@ export class CreationNarrationController {
   pause() {
     if (!this.sequence || this.paused) return;
     if (this.voiceReady && this.playback)
-      this.elapsed = Math.max(this.elapsed, this.playback.currentTime + this.audioOffset);
+      this.elapsed = Math.min(this.sequence.duration, Math.max(this.elapsed, this.playback.currentTime));
     this.paused = true;
+    this.generation++;
+    this.voiceReady = false;
     this.playback?.pause();
   }
 
@@ -73,22 +74,7 @@ export class CreationNarrationController {
     if (!this.sequence || !this.paused) return;
     this.paused = false;
     const playback = this.playback;
-    const generation = this.generation;
-    if (!playback) {
-      if (this.enabled) this.startVoice();
-      return;
-    }
-    void playback.resume().then((ready) => {
-      if (generation !== this.generation || this.playback !== playback) return;
-      if (ready) {
-        this.audioOffset = Math.max(0, this.elapsed - playback.currentTime);
-        this.voiceReady = true;
-      } else {
-        playback.stop();
-        this.playback = undefined;
-        this.voiceReady = false;
-      }
-    });
+    if (playback) this.followVoice(playback, playback.resume());
   }
 
   setEnabled(enabled: boolean) {
@@ -137,19 +123,23 @@ export class CreationNarrationController {
   private startVoice() {
     const sequence = this.sequence;
     if (!sequence?.audio || !this.enabled || this.paused) return;
-    const generation = this.generation;
-    const playback = gameAudio.playNarration(sequence.audio, this.volume, this.elapsed);
+    const playback = gameAudio.playNarration(sequence.audio, this.volume);
     if (!playback) return;
     this.playback = playback;
+    this.followVoice(playback, playback.ready);
+  }
+
+  private followVoice(playback: NarrationPlayback, ready: Promise<boolean>) {
+    const generation = ++this.generation;
     this.voiceReady = false;
-    void playback.ready.then((ready) => {
+    void ready.then((playing) => {
       if (generation !== this.generation || this.playback !== playback) return;
-      if (ready) {
-        this.audioOffset = Math.max(0, this.elapsed - playback.currentTime);
+      // A slow load or late opt-in seeks the voice to the scene already shown.
+      if (playing && (Math.abs(this.elapsed - playback.currentTime) < 0.05 ||
+          playback.seek(this.elapsed))) {
         this.voiceReady = true;
       } else {
-        this.playback = undefined;
-        this.voiceReady = false;
+        this.stopCurrent();
       }
     });
   }
@@ -159,7 +149,6 @@ export class CreationNarrationController {
     this.playback?.stop();
     this.playback = undefined;
     this.voiceReady = false;
-    this.audioOffset = 0;
   }
 
   private clampVolume(value: number) {
