@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import {
   CreationAttemptLimitReached,
+  CreationCheckpointReadFailure,
+  CreationCheckpointUnavailable,
   createCreationCheckpointRepository,
 } from './creation-checkpoint-repository';
 
@@ -37,6 +39,41 @@ describe('STORY-007 checkpoint adapter', () => {
     await expect(repository.read('traveler-a')).resolves.toEqual({
       ...snapshot,
       consumedDays: [1, 4],
+    });
+  });
+
+  test('retains safe HTTP and authorization diagnostics from the checkpoint RPC', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: {
+        code: '42501',
+        message: 'Creation session unavailable',
+      },
+      status: 403,
+    });
+
+    await expect(
+      createCreationCheckpointRepository(rpc).read('traveler-a'),
+    ).rejects.toMatchObject<Partial<CreationCheckpointReadFailure>>({
+      kind: 'session',
+      code: '42501',
+      status: 403,
+    });
+  });
+
+  test('distinguishes an RPC missing from the PostgREST schema cache', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { code: 'PGRST202', message: 'Function not found' },
+      status: 404,
+    });
+
+    await expect(
+      createCreationCheckpointRepository(rpc).read('traveler-a'),
+    ).rejects.toMatchObject<Partial<CreationCheckpointUnavailable>>({
+      kind: 'rpc-unavailable',
+      code: 'PGRST202',
+      status: 404,
     });
   });
 

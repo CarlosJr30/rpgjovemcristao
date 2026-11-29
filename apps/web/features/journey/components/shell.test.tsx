@@ -76,6 +76,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Shell account and traveler actions', () => {
+  test('hides the bottom navigation while the lateral menu is open', () => {
+    render(<Shell>Conteúdo</Shell>);
+    const bottomNav = screen.getByRole('navigation', {
+      name: 'Navegação do jogo',
+    });
+    expect(bottomNav).not.toHaveAttribute('hidden');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+
+    expect(bottomNav).toHaveAttribute('hidden');
+  });
+
   test('keeps QA training controls in the sidebar, outside the Arena content', () => {
     render(<Shell>Conteúdo da Arena</Shell>);
 

@@ -22,6 +22,7 @@ import {
 import {
   createCreationCheckpointRepository,
   CreationAttemptLimitReached,
+  CreationCheckpointReadFailure,
   CreationCheckpointUnavailable,
   type CreationCheckpointSnapshot,
 } from '../../lib/supabase/repositories/creation-checkpoint-repository';
@@ -103,6 +104,31 @@ const checkpointRepository = createCreationCheckpointRepository(
   async (name, args) => getSupabaseBrowserClient().rpc(name, args),
 );
 
+const checkpointFailureMessage = (failure?: CreationCheckpointReadFailure) => {
+  if (!failure) return 'Confira sua conexão e tente consultar novamente.';
+  const http = failure.status ? `HTTP ${failure.status}` : undefined;
+  const code = failure.code ? `código ${failure.code}` : undefined;
+  const details = [http, code].filter(Boolean).join(' · ');
+  const suffix = details ? ` (${details})` : '';
+
+  switch (failure.kind) {
+    case 'rpc-unavailable':
+      return `A API do Supabase não encontrou a RPC de checkpoints${suffix}. Tente novamente; se persistir, a publicação da função precisa ser verificada.`;
+    case 'revision-unavailable':
+      return 'A revisão autorizada da Criação mudou ou está indisponível. Recarregue a Jornada para obter o estado atual.';
+    case 'session':
+      return `O Supabase não confirmou a sessão desta conta${suffix}. Entre novamente e tente consultar os checkpoints.`;
+    case 'traveler-authorization':
+      return `O Supabase recusou o acesso deste Viajante${suffix}. Confirme a conta e o Viajante ativo e tente novamente.`;
+    case 'network':
+      return 'A consulta não recebeu resposta HTTP. Confira a conexão e tente novamente.';
+    case 'http':
+      return `O Supabase respondeu com uma falha na consulta${suffix}. Tente novamente.`;
+    default:
+      return `A resposta da RPC de checkpoints não corresponde ao contrato${suffix}. Tente novamente.`;
+  }
+};
+
 function AuthenticatedExplorer({ snapshot }: { snapshot: ArchiveSnapshot }) {
   if (
     process.env.NEXT_PUBLIC_CREATION_CHECKPOINTS !== 'true' ||
@@ -143,6 +169,7 @@ function CheckpointSession({
 }: CheckpointExplorerProps) {
   const [initial, setInitial] = useState<CreationCheckpointSnapshot | null>();
   const [failed, setFailed] = useState(false);
+  const [readFailure, setReadFailure] = useState<CreationCheckpointReadFailure>();
   const [content, setContent] = useState<CreationContentManifest>();
   const [contentError, setContentError] = useState('');
   const [hasPendingQuiz, setHasPendingQuiz] = useState(false);
@@ -160,6 +187,7 @@ function CheckpointSession({
         if (!active) return;
         if (!progress.available) {
           setInitial(progress);
+          setReadFailure(undefined);
           return;
         }
         let parsed: CreationContentManifest;
@@ -187,6 +215,7 @@ function CheckpointSession({
         if (!active) return;
         setContent(parsed);
         setContentError('');
+        setReadFailure(undefined);
         const scope = JSON.stringify([
           accountId,
           id,
@@ -207,7 +236,11 @@ function CheckpointSession({
       },
       (error: unknown) => {
         if (!active) return;
-        if (error instanceof CreationCheckpointUnavailable) setInitial(null);
+        const failure = error instanceof CreationCheckpointReadFailure
+          ? error
+          : new CreationCheckpointReadFailure(error);
+        setReadFailure(failure);
+        if (failure instanceof CreationCheckpointUnavailable) setInitial(null);
         else setFailed(true);
       },
     );
@@ -219,13 +252,13 @@ function CheckpointSession({
     return (
       <section>
         <p role="alert">
-          Não foi possível consultar os checkpoints. Verifique sua conexão e
-          sessão.
+          Não foi possível consultar os checkpoints. {checkpointFailureMessage(readFailure)}
         </p>
         <button
           onClick={() => {
             setFailed(false);
             setInitial(undefined);
+            setReadFailure(undefined);
             setAttempt(attempt + 1);
           }}
         >
@@ -315,6 +348,7 @@ export function CreationExplorerView({
   const [quizLimitReached, setQuizLimitReached] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [checkpointError, setCheckpointError] = useState<'read' | 'revision'>();
+  const [checkpointReadFailure, setCheckpointReadFailure] = useState<CreationCheckpointReadFailure>();
   const [pendingQuiz, setPendingQuiz] = useState(
     remote?.hasPendingQuiz ?? false,
   );
@@ -385,8 +419,11 @@ export function CreationExplorerView({
   const dayNumber = dayIndex + 1;
   const dayConfirmed = Boolean(saved?.completedDays.includes(dayNumber));
   const attemptConsumed = attemptRejected || Boolean(saved?.consumedDays?.includes(dayNumber));
-  const canEvaluate = !explorationOnly && !submissionUncertain && (!remote ||
-    (saved?.consumedDays !== undefined && completedDays === dayIndex && !attemptConsumed));
+  const serverEvaluationEligible = !explorationOnly && !submissionUncertain && (!remote ||
+    (completedDays === dayIndex && !attemptConsumed &&
+      (saved?.consumedDays !== undefined || Boolean(checkpointError))));
+  const canEvaluate = serverEvaluationEligible && !checkpointError &&
+    (!remote || saved?.consumedDays !== undefined);
   const canRender3D = browserGraphics === 'available' && !unavailable3DDays.has(dayNumber);
   const dayOne3D = dayNumber === 1 && canRender3D;
   const daysTwoToSeven3D = dayNumber > 1 && canRender3D;
@@ -398,7 +435,7 @@ export function CreationExplorerView({
   const challengeActionLabel = !challengeOpen ? undefined
     : dayConfirmed ? 'Ver conclusão do dia'
     : attemptConsumed ? 'Revisar desafio bíblico'
-    : submissionUncertain || (canEvaluate && checkpointError) ? 'Consultar avaliação'
+    : submissionUncertain || (serverEvaluationEligible && checkpointError) ? 'Consultar avaliação'
     : canEvaluate ? 'Abrir desafio bíblico'
     : undefined;
   const objectiveMessage = dayNumber !== 1 || !challengeOpen ? message
@@ -448,9 +485,13 @@ export function CreationExplorerView({
         setSubmissionUncertain(true);
         setSaveError('O servidor ainda não informa o estado das tentativas. Não envie outra resposta agora.');
       }
-    } catch {
+    } catch (error) {
+      const failure = error instanceof CreationCheckpointReadFailure
+        ? error
+        : new CreationCheckpointReadFailure(error);
+      setCheckpointReadFailure(failure);
       setSubmissionUncertain(true);
-      setSaveError('Não foi possível confirmar o resultado. Consulte novamente antes de qualquer nova tentativa.');
+      setSaveError(checkpointFailureMessage(failure));
     }
   }
 
@@ -735,19 +776,23 @@ export function CreationExplorerView({
           // The server result still invalidates the view when storage is blocked.
         }
         setPendingQuiz(false);
-        throw new CreationCheckpointUnavailable();
+        throw new CreationCheckpointReadFailure(undefined, 'revision-unavailable');
       }
       setSaved(state);
       setCheckpointError(undefined);
+      setCheckpointReadFailure(undefined);
       return state;
     } catch (error) {
       if (!current()) throw error;
-      setSaved(undefined);
+      const failure = error instanceof CreationCheckpointReadFailure
+        ? error
+        : new CreationCheckpointReadFailure(error);
       setSection(null);
       setHarmonyStarted(false);
       setQuizResult(undefined);
       setQuizAttempt(0);
-      setCheckpointError(error instanceof CreationCheckpointUnavailable ? 'revision' : 'read');
+      setCheckpointReadFailure(failure);
+      setCheckpointError(failure.kind === 'revision-unavailable' ? 'revision' : 'read');
       throw error;
     }
   }, [repository, manifestHash, revision, traveler.id, quizScope, setSection, setQuizAttempt]);
@@ -904,8 +949,10 @@ export function CreationExplorerView({
         <h1>Dia {dayNumber} — {day.title}</h1>
       </header>
       <div className={css.notice} role="note">
-        {checkpointError || explorationOnly
-          ? 'Progresso oficial temporariamente indisponível.'
+        {checkpointError
+          ? `Última confirmação do servidor: ${completedDays} de 7. A avaliação oficial permanece bloqueada até uma nova consulta bem-sucedida.`
+          : explorationOnly
+            ? 'Progresso oficial temporariamente indisponível.'
           : remote
             ? `Dias confirmados pelo servidor: ${completedDays} de 7. Continuando no Dia ${dayNumber}.`
             : 'A demonstração sempre começa no Dia 1 e reinicia ao atualizar a página ou trocar de dispositivo. As respostas locais não geram progresso oficial.'}
@@ -1104,9 +1151,9 @@ export function CreationExplorerView({
             <div>
               <p role="alert">
                 {checkpointError === 'revision'
-                  ? 'Revisão da Criação indisponível ou incompatível.'
+                  ? checkpointFailureMessage(checkpointReadFailure)
                   : checkpointError === 'read'
-                    ? 'Não foi possível confirmar o acesso aos checkpoints.'
+                    ? checkpointFailureMessage(checkpointReadFailure)
                     : 'O servidor ainda não informa o estado das tentativas oficiais. Você pode continuar explorando.'}
               </p>
               {checkpointError === 'revision' ? (
@@ -1231,7 +1278,7 @@ export function CreationExplorerView({
               </div>
             ) : remote && (checkpointError || saved?.consumedDays === undefined) ? (
               <div className={css.challengeResult}>
-                <p role="alert">{saveError || 'N\u00e3o foi poss\u00edvel confirmar o estado oficial das tentativas. A avalia\u00e7\u00e3o permanece bloqueada.'}</p>
+                <p role="alert">{saveError || checkpointFailureMessage(checkpointReadFailure)}</p>
                 <button type="button" disabled={savingDay} onClick={() => void verifyOfficialState()}>Consultar estado oficial</button>
               </div>
             ) : challengeOpen && canEvaluate ? (

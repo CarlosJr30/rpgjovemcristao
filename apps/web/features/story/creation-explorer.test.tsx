@@ -581,9 +581,12 @@ test('resumes at the first pending day and ignores an old traveler response', as
   expect(repo.read).toHaveBeenLastCalledWith('other-traveler');
 });
 
-test.each(['network unavailable', 'invalid session'])(
-  'offers retry for %s without showing a saved state',
-  async (error) => {
+test.each([
+  ['network unavailable', /não recebeu resposta HTTP/],
+  ['invalid session', /sessão desta conta/],
+] as const)(
+  'offers retry for %s without showing an unconfirmed state',
+  async (error, diagnostic) => {
     const repo = makeRepository();
     repo.read
       .mockRejectedValueOnce(new Error(error))
@@ -596,7 +599,7 @@ test.each(['network unavailable', 'invalid session'])(
       />,
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      /conex.o e sess.o/,
+      diagnostic,
     );
     expect(screen.queryByText(/Dias confirmados/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
@@ -605,6 +608,38 @@ test.each(['network unavailable', 'invalid session'])(
     ).toBeInTheDocument();
   },
 );
+
+test('preserves the last confirmed checkpoint after a failed refresh and gates evaluation until retry succeeds', async () => {
+  const repo = makeRepository();
+  const first = { ...remoteSnapshot, completedDays: [] };
+  repo.read
+    .mockRejectedValueOnce(new Error('network unavailable'))
+    .mockResolvedValueOnce(first);
+  render(
+    <CreationExplorerView
+      traveler={traveler}
+      remote={{ accountId: 'owner', initial: first, repository: repo }}
+    />,
+  );
+  await screen.findByText(/Dias confirmados pelo servidor: 0 de 7/);
+  fireEvent.click(
+    accessibleMap().getByRole('button', { name: 'Marco da luz' }),
+  );
+  expect(screen.getByRole('button', { name: 'Abrir desafio bíblico' })).toBeInTheDocument();
+
+  fireEvent.focus(window);
+  expect(await screen.findByText(/não recebeu resposta HTTP/i)).toBeInTheDocument();
+  expect(screen.getByText(/Última confirmação do servidor: 0 de 7/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Consultar avaliação' })).toBeInTheDocument();
+  expect(repo.submitDay).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Consultar avaliação' }));
+  expect(await screen.findByRole('dialog', { name: /Luz e trevas/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Conferir resposta' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Consultar estado oficial' }));
+  expect(await screen.findByRole('button', { name: 'Conferir resposta' })).toBeInTheDocument();
+  expect(repo.submitDay).not.toHaveBeenCalled();
+});
 
 test('keeps the demo playable with the server publication gate closed', async () => {
   const repo = makeRepository();

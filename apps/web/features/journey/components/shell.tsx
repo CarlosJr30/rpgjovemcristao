@@ -611,6 +611,7 @@ export function Shell({
       {state.status === 'ready' && !released && (
         <nav
           className={mobile.bottomNav}
+          hidden={menuOpen}
           inert={menuOpen}
           aria-label="Navegação do jogo"
         >

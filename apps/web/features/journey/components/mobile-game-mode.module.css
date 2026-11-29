@@ -4,6 +4,9 @@
 .mobileContext {
   display: none;
 }
+.bottomNav[hidden] {
+  display: none;
+}
 .responsivePanel {
   display: contents;
 }

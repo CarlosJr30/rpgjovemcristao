@@ -66,6 +66,7 @@ export type CreationCheckpointRpc = (
 ) => Promise<{
   data: unknown;
   error: { message: string; code?: string } | null;
+  status?: number;
 }>;
 
 const asObject = (
@@ -232,7 +233,65 @@ const parseQuizResult = (value: unknown): CreationQuizResult => {
   };
 };
 
-export class CreationCheckpointUnavailable extends Error {}
+export type CreationCheckpointReadFailureKind =
+  | 'rpc-unavailable'
+  | 'revision-unavailable'
+  | 'session'
+  | 'traveler-authorization'
+  | 'network'
+  | 'http'
+  | 'invalid-response';
+
+export class CreationCheckpointReadFailure extends Error {
+  readonly code?: string;
+  readonly status?: number;
+  readonly kind: CreationCheckpointReadFailureKind;
+
+  constructor(source: unknown, forcedKind?: CreationCheckpointReadFailureKind) {
+    const value =
+      source && typeof source === 'object'
+        ? (source as Record<string, unknown>)
+        : undefined;
+    const code = typeof value?.code === 'string' ? value.code : undefined;
+    const status =
+      typeof value?.status === 'number' && value.status >= 100
+        ? value.status
+        : undefined;
+    const message = typeof value?.message === 'string' ? value.message : '';
+    const normalizedMessage = message.toLowerCase();
+    const kind =
+      forcedKind ??
+      (code === 'PGRST202'
+        ? 'rpc-unavailable'
+        : code === '42501' && message === 'Creation session unavailable'
+          ? 'session'
+          : code === '42501'
+            ? 'traveler-authorization'
+            : status === 401 || code === 'PGRST301'
+              ? 'session'
+              : source instanceof TypeError ||
+                  /network|fetch|connection/.test(normalizedMessage)
+                ? 'network'
+                : /jwt|session|token/.test(normalizedMessage)
+                  ? 'session'
+                : status !== undefined
+                  ? 'http'
+                  : 'invalid-response');
+
+    super('Não foi possível confirmar o estado oficial dos checkpoints.');
+    this.name = 'CreationCheckpointReadFailure';
+    this.kind = kind;
+    if (code) this.code = code;
+    if (status !== undefined) this.status = status;
+  }
+}
+
+export class CreationCheckpointUnavailable extends CreationCheckpointReadFailure {
+  constructor(source?: unknown) {
+    super(source, 'rpc-unavailable');
+    this.name = 'CreationCheckpointUnavailable';
+  }
+}
 export class CreationAttemptLimitReached extends Error {}
 
 export const createCreationCheckpointRepository = (
@@ -247,9 +306,17 @@ export const createCreationCheckpointRepository = (
       functionName === 'read_creation_checkpoints' &&
       result.error?.code === 'PGRST202'
     )
-      throw new CreationCheckpointUnavailable();
+      throw new CreationCheckpointUnavailable({
+        ...result.error,
+        status: result.status,
+      });
     if (result.error?.code === 'P0701')
       throw new CreationAttemptLimitReached();
+    if (result.error && functionName === 'read_creation_checkpoints')
+      throw new CreationCheckpointReadFailure({
+        ...result.error,
+        status: result.status,
+      });
     if (result.error)
       throw new Error(`STORY-007 ${functionName}: ${result.error.message}`);
     return result.data;
@@ -257,11 +324,16 @@ export const createCreationCheckpointRepository = (
 
   return {
     async read(travelerId: string): Promise<CreationCheckpointSnapshot> {
-      return parseSnapshot(
-        await invoke('read_creation_checkpoints', {
-          p_traveler_id: travelerId,
-        }),
-      );
+      try {
+        return parseSnapshot(
+          await invoke('read_creation_checkpoints', {
+            p_traveler_id: travelerId,
+          }),
+        );
+      } catch (error) {
+        if (error instanceof CreationCheckpointReadFailure) throw error;
+        throw new CreationCheckpointReadFailure(error);
+      }
     },
     async submitDay(
       travelerId: string,
