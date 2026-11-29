@@ -299,6 +299,11 @@ export function buildCreationDaysWorld(
   const daySixWarmFog = new T.Color('#c6a27e');
   const daySixSunColor = sun.color.clone();
   const daySixWarmSun = new T.Color('#ffcf8f');
+  const daySevenSkyColor = new T.Color(spec.sky);
+  const daySevenSereneSky = new T.Color('#c3d2c6');
+  const daySevenSereneFog = new T.Color('#d0c3a8');
+  const daySevenSunColor = sun.color.clone();
+  const daySevenWarmSun = new T.Color('#f8dfba');
   let played = false;
   return {
     scene, avatar, torso, cloak, legs, arms, markerGroups,
@@ -359,8 +364,17 @@ export function buildCreationDaysWorld(
         ambient.intensity = T.MathUtils.lerp(1.38, 1.52, humanityReveal);
         sun.color.copy(daySixSunColor).lerp(daySixWarmSun, humanityReveal * .6);
       }
+      if (day === 7) {
+        const serenity = T.MathUtils.smoothstep(reveal, .04, .94);
+        if (scene.background instanceof T.Color) scene.background.copy(daySevenSkyColor).lerp(daySevenSereneSky, serenity);
+        fog.color.copy(dayColor).lerp(daySevenSereneFog, serenity);
+        ambient.intensity = T.MathUtils.lerp(1.38, 1.5, serenity);
+        sun.intensity = T.MathUtils.lerp(3.05, 2.72, serenity);
+        sun.color.copy(daySevenSunColor).lerp(daySevenWarmSun, serenity * .48);
+      }
       if (vegetation && day === 7) {
-        vegetation.crowns.rotation.z = Math.sin(time * .36) * .012;
+        const serenity = T.MathUtils.smoothstep(reveal, .04, .94);
+        vegetation.crowns.rotation.z = Math.sin(time * .36) * T.MathUtils.lerp(.012, .007, serenity);
       }
       for (const item of animated) {
         if (item.revealBand) {
@@ -394,7 +408,7 @@ export function buildCreationDaysWorld(
             item.object.scale.setScalar(.015 + T.MathUtils.smoothstep(reveal, .02, .68) * .985);
             break;
           }
-          case 'plant': item.object.rotation.z = Math.sin(time * 1.15 + item.phase) * .018; break;
+          case 'plant': item.object.rotation.z = Math.sin(time * 1.15 + item.phase) * (day === 7 ? .011 : .018); break;
           case 'orbit': item.object.rotation.y = time * .18 + item.phase; break;
         }
       }

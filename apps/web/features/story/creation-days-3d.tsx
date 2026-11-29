@@ -15,6 +15,14 @@ const beats: Record<number, readonly [string, string, string]> = {
   6: ['Animais terrestres povoam a paisagem.', 'O relato apresenta homem e mulher.', 'A humanidade é descrita como criada à imagem de Deus.'],
   7: ['A obra da Criação está completa.', 'O sétimo dia é separado no relato.', 'A cena se aquieta para marcar o descanso.'],
 };
+const creationReview = [
+  { title: 'Luz', symbol: '◉' },
+  { title: 'Firmamento', symbol: '≋' },
+  { title: 'Terra e vegetação', symbol: '♧' },
+  { title: 'Luminares', symbol: '☼' },
+  { title: 'Peixes e aves', symbol: '≈' },
+  { title: 'Animais e humanidade', symbol: '◇' },
+] as const;
 
 const directions = [
   { key: 'arrowup', symbol: '↑', label: 'Avançar' },
@@ -53,12 +61,14 @@ export default function CreationDays3D({
   const [nearMarker, setNearMarker] = useState<string>();
   const [activeMarker, setActiveMarker] = useState<string>();
   const [caption, setCaption] = useState(0);
+  const [retrospectiveStep, setRetrospectiveStep] = useState(0);
   const clearInput = () => { keys.current.clear(); touches.current.clear(); };
 
   const beginCinematic = useCallback((markerId: string) => {
     if (completedMarkers.includes(markerId) || cinematic.current) return;
     cinematic.current = { id: markerId, started: performance.now() };
     setCaption(0);
+    setRetrospectiveStep(0);
     setActiveMarker(markerId);
   }, [completedMarkers]);
 
@@ -129,7 +139,7 @@ export default function CreationDays3D({
       const dz = Number(down('s') || down('arrowdown')) - Number(down('w') || down('arrowup'));
       const isCinematic = cinematic.current;
       const actor = world.avatar.position;
-      const walking = !isCinematic && (dx !== 0 || dz !== 0);
+      const walking = (!isCinematic || dayNumber === 7) && (dx !== 0 || dz !== 0);
       if (walking) {
         const next = walkCreationWorld(actor.x, actor.z, dx, dz, dt);
         actor.set(next.x, 0, next.z);
@@ -153,7 +163,7 @@ export default function CreationDays3D({
         setNearMarker(closest || undefined);
         if (closest) observe(closest);
       }
-      const reducedMotionSequence = reducedMotion.matches && [2, 3, 4, 5, 6].includes(dayNumber);
+      const reducedMotionSequence = reducedMotion.matches && [2, 3, 4, 5, 6, 7].includes(dayNumber);
       const cinematicDuration = reducedMotionSequence ? 2400 : 7200;
       const elapsedCinematic = isCinematic ? now - isCinematic.started : 0;
       const cinematicProgress = isCinematic ? Math.min(1, elapsedCinematic / cinematicDuration) : 0;
@@ -169,7 +179,7 @@ export default function CreationDays3D({
       desired.set(actor.x * 0.9 + 0.4, 3.05, actor.z + (compact ? 5.8 : 5.3));
       look.set(actor.x * 0.8, 1.2, actor.z - 3.2);
       if (isCinematic) {
-        if (!reducedMotionSequence) {
+        if (!reducedMotionSequence && dayNumber !== 7) {
           cinematicShot.getPoint(T.MathUtils.smoothstep(cinematicProgress, 0.04, 0.96), desired);
           look.set(0, 2.2, -13);
           if (dayNumber === 4) {
@@ -182,14 +192,19 @@ export default function CreationDays3D({
         }
         const beat = reducedMotionBeat;
         setCaption((current) => current === beat ? current : beat);
+        if (dayNumber === 7) {
+          const recapBeat = reducedMotion.matches ? 5 : Math.min(5, Math.floor(elapsedCinematic / (cinematicDuration / 6)));
+          setRetrospectiveStep((current) => current === recapBeat ? current : recapBeat);
+        }
         if (elapsedCinematic >= cinematicDuration) {
           cinematic.current = null;
           setActiveMarker(undefined);
           complete(isCinematic.id);
         }
       }
-      target.lerp(look, 1 - Math.exp(-dt * (isCinematic ? 2.1 : 6)));
-      camera.position.lerp(desired, 1 - Math.exp(-dt * (isCinematic ? 2.7 : 4.2)));
+      const followingAvatar = !isCinematic || dayNumber === 7;
+      target.lerp(look, 1 - Math.exp(-dt * (followingAvatar ? 6 : 2.1)));
+      camera.position.lerp(desired, 1 - Math.exp(-dt * (followingAvatar ? 4.2 : 2.7)));
       camera.lookAt(target);
       renderer.render(world.scene, camera);
       if (!container.dataset.ready) container.dataset.ready = 'true';
@@ -218,7 +233,7 @@ export default function CreationDays3D({
   };
 
   return (
-    <div className={css.scene} ref={viewport} tabIndex={0} role="group"
+    <div className={css.scene} ref={viewport} tabIndex={0} role="group" data-contemplating={Boolean(activeMarker && dayNumber === 7)}
       aria-label={`Exploração 3D do Dia ${dayNumber}`} aria-describedby={`creation-day-${dayNumber}-controls`}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
@@ -240,16 +255,25 @@ export default function CreationDays3D({
           : `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance · E — Interagir.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
       </p>
       <span id={`creation-day-${dayNumber}-controls`} hidden>Use WASD, as setas ou os controles de toque. Pressione E ao alcançar um marco. Sequência baseada em {reference}; representação artística sem retratar Deus.</span>
-      {activeMarker ? (
-        <div className={css.cinematic}>
+      {activeMarker && (
+        <div className={css.cinematic} data-contemplative={dayNumber === 7}>
           <small>{CREATION_DAY_SCENES[dayNumber].source}</small>
           <p aria-live="polite">{beats[dayNumber]![caption]}</p>
+          {dayNumber === 7 && (
+            <ol className={css.retrospective} aria-label="Retrospectiva visual dos seis dias anteriores">
+              {creationReview.map(({ title: reviewTitle, symbol }, index) => (
+                <li key={reviewTitle} data-recalled={index <= retrospectiveStep} data-active={index === retrospectiveStep} aria-current={index === retrospectiveStep ? 'step' : undefined}>
+                  <span aria-hidden="true">{symbol}</span><small>Dia {index + 1} · {reviewTitle}</small>
+                </li>
+              ))}
+            </ol>
+          )}
           <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
-            {caption < 2 ? 'Continuar sequência' : [2, 3, 4, 5, 6].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
+            {caption < 2 ? 'Continuar sequência' : [2, 3, 4, 5, 6, 7].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
           </button>
         </div>
-      ) : (
-        <>
+      )}
+      {(!activeMarker || dayNumber === 7) && (
           <div className={css.pad} aria-label="Controles de movimento">
             {directions.map(({ key, symbol, label }) => <button type="button" key={key} aria-label={label}
               onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); touches.current.set(event.pointerId, key); }}
@@ -257,9 +281,8 @@ export default function CreationDays3D({
               onPointerUp={(event) => touches.current.delete(event.pointerId)}
               onPointerCancel={(event) => touches.current.delete(event.pointerId)}>{symbol}</button>)}
           </div>
-          {nearMarker && <button type="button" className={css.interact} onClick={() => beginCinematic(nearMarker)}>Observar marco · E</button>}
-        </>
       )}
+      {!activeMarker && nearMarker && <button type="button" className={css.interact} onClick={() => beginCinematic(nearMarker)}>Observar marco · E</button>}
     </div>
   );
 }

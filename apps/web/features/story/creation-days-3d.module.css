@@ -18,6 +18,7 @@
 .title h2 { margin: .15rem 0 0; font-size: clamp(1.35rem, 4vw, 2.35rem); }
 .title small, .cinematic small { color: #f4d59c; font-size: .74rem; letter-spacing: .055em; }
 .title[data-playing='true'] { opacity: 0; }
+.scene[data-contemplating='true'] .hint { visibility: hidden; }
 .hint, .cinematic {
   position: absolute; border: 1px solid #ffffff26; border-radius: .65rem;
   background: #0e1a2bdb; box-shadow: 0 8px 28px #08111b4a; backdrop-filter: blur(8px);
@@ -34,12 +35,24 @@
 .scene .interact { position: absolute; right: .8rem; bottom: .8rem; min-height: 3.15rem; padding: .4rem .8rem; border-color: #f0d184; background: #f1d996; color: #29200f; font-weight: 750; box-shadow: 0 3px 14px #080e20aa; }
 .cinematic { left: 50%; bottom: 1rem; width: min(38rem, calc(100% - 1.25rem)); transform: translateX(-50%); padding: .8rem 1rem; text-align: center; }
 .cinematic p { margin: .3rem 0 .7rem; font-size: clamp(1rem, 2.5vw, 1.2rem); line-height: 1.45; }
+.cinematic[data-contemplative='true'] { top: .8rem; bottom: auto; width: min(46rem, calc(100% - 1.25rem)); }
+.retrospective { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; margin: .65rem 0 .8rem; padding: 0; list-style: none; }
+.retrospective li { display: grid; align-content: center; justify-items: center; gap: .2rem; min-height: 3.15rem; padding: .25rem; border: 1px solid #ffffff2b; border-radius: .5rem; color: #d5d7d1; background: #18293a; opacity: .58; }
+.retrospective li[data-recalled='true'] { opacity: 1; color: #fff6e5; }
+.retrospective li[data-active='true'] { border-color: #f4d59c; background: #645640; box-shadow: 0 0 16px #f4d59c44; }
+.retrospective li > span { color: #f4d59c; font-size: 1.05rem; line-height: 1; }
+.retrospective li > small { color: inherit; font-size: .62rem; line-height: 1.2; letter-spacing: 0; }
 @media (pointer: fine) { .pad { opacity: .78; } .pad:focus-within, .pad:hover { opacity: 1; } }
 @media (max-width: 640px) {
   .scene { height: clamp(25rem, 60svh, 36rem); }
   .cinematic { bottom: .7rem; }
+  .cinematic[data-contemplative='true'] { top: .55rem; bottom: auto; padding: .65rem .7rem; }
   .cinematic p { font-size: .98rem; }
   .pad { bottom: clamp(4.8rem, 10vh, 5.8rem); left: .55rem; grid-template-columns: repeat(3, 3.15rem); }
+  .scene[data-contemplating='true'] .pad { bottom: max(.55rem, env(safe-area-inset-bottom)); }
+  .retrospective { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; margin: .5rem 0 .65rem; }
+  .retrospective li { min-height: 2.75rem; }
+  .retrospective li > small { font-size: .59rem; }
   .scene .interact { max-width: 9rem; min-height: 3.25rem; bottom: clamp(4.8rem, 10vh, 5.8rem); right: .55rem; }
 }
-@media (prefers-reduced-motion: reduce) { .title { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .title, .retrospective li { transition: none; animation: none; } }
