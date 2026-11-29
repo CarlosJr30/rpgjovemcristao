@@ -1,8 +1,8 @@
 .page {
   width: 100%;
-  max-width: 1600px;
+  max-width: none;
   margin: 0 auto;
-  padding: clamp(8px, 1.5vw, 22px);
+  padding: clamp(4px, .8vw, 12px);
   color: #203227;
 }
 .back {
@@ -11,7 +11,7 @@
   color: #315e41;
 }
 .header {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 .header h1 {
   margin: 0;
@@ -37,8 +37,8 @@
 .layout {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 4px;
 }
 .layout[hidden] {
   display: none;
@@ -82,7 +82,12 @@
   padding: 14px;
   box-shadow: 0 5px 18px #22351c0a;
 }
-.playArea { padding: 8px; }
+.playArea {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .panel[hidden] { display: none; }
 .panel { max-height: min(40vh, 420px); overflow: auto; }
 .gameHud {
@@ -367,12 +372,12 @@
 }
 @media (max-width: 760px) {
   .page {
-    padding: 6px;
+    padding: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right)) 4px;
   }
-  .header { margin: 2px 6px 6px; }
+  .header { margin: 2px 4px 5px; }
   .header h1 { font-size: 1.35rem; }
   .notice { padding: 7px 9px; font-size: .78rem; }
-  .layout { margin-top: 4px; }
+  .layout { margin-top: 2px; }
   .stage {
     aspect-ratio: 4/3;
     min-height: 58svh;
@@ -381,8 +386,8 @@
     width: 36px;
     height: 56px;
   }
-  .playArea { padding: 4px; border-radius: 10px; }
-  .gameHud { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: 6px; right: 6px; width: auto; margin: 0; gap: 4px; justify-content: space-between; }
+  .playArea { padding: 0; border-radius: 0; }
+  .gameHud { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); width: auto; margin: 0; gap: 4px; justify-content: space-between; }
   .gameHud a, .gameHud button { min-height: 44px; padding: 0 9px; font-size: .84rem; }
   .hudInfo { flex: 1 1 100%; order: -1; text-align: center; }
   .hudPrompt { flex: 1 1 100%; text-align: center; }

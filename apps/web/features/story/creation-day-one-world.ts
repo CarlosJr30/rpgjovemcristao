@@ -61,6 +61,7 @@ export function buildDayOneWorld(appearance: Appearance, identity: AvatarConfig 
   });
   const matrix = new T.Object3D();
   const tint = new T.Color();
+  const cameraOccluders: T.Object3D[] = [];
   function batch(count: number, place: (i: number) => string, casts: boolean) {
     const group = new T.InstancedMesh(rock, stone, count);
     group.receiveShadow = true;
@@ -71,6 +72,7 @@ export function buildDayOneWorld(appearance: Appearance, identity: AvatarConfig 
       group.setMatrixAt(i, matrix.matrix);
     }
     scene.add(group);
+    cameraOccluders.push(group);
   }
   batch(42, (i) => {
     const row = Math.floor(i / 2);
@@ -215,5 +217,8 @@ export function buildDayOneWorld(appearance: Appearance, identity: AvatarConfig 
     warmKey.dispose();
     beacon.dispose();
   }
-  return { scene, avatar, torso, arms, legs, cloak, crystal, illuminate, updateAtmosphere, dispose };
+  return {
+    scene, avatar, torso, arms, legs, cloak, crystal, cameraOccluders,
+    illuminate, updateAtmosphere, dispose,
+  };
 }

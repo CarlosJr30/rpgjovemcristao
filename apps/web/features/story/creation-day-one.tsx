@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as T from 'three';
 import type { Appearance, AvatarConfig } from '../journey/domain/traveler';
+import { CreationCamera } from './creation-camera';
 import {
   buildDayOneWorld, LIGHT_MARKER_Z, SEPARATION_SECONDS, walkDayOne,
 } from './creation-day-one-world';
@@ -37,6 +38,7 @@ export default function CreationDayOne({
   const viewport = useRef<HTMLDivElement>(null);
   const keys = useRef(new Set<string>());
   const touches = useRef(new Map<number, string>());
+  const cameraControl = useRef<CreationCamera | null>(null);
   const [near, setNear] = useState(false);
   const [caption, setCaption] = useState(0);
   const finish = useEffectEvent(onComplete);
@@ -66,7 +68,15 @@ export default function CreationDayOne({
     const world = buildDayOneWorld(appearance, identity, compact);
     const camera = new T.PerspectiveCamera(49, 1, 0.1, 150);
     camera.position.set(0, 3.3, 13.5);
-    const target = new T.Vector3(0, 1.05, 2);
+    const initialCameraFocus = new T.Vector3(0, 1.3, 5.75);
+    camera.lookAt(initialCameraFocus);
+    const thirdPersonCamera = new CreationCamera(
+      camera,
+      world.cameraOccluders,
+      compact ? 6.05 : 5.7,
+      initialCameraFocus,
+    );
+    cameraControl.current = thirdPersonCamera;
     const desired = new T.Vector3();
     const look = new T.Vector3();
     const sweepPosition = new T.Vector3();
@@ -91,6 +101,9 @@ export default function CreationDayOne({
     let slowTime = 0;
     let stride = 0;
     let walkBlend = 0;
+    let dragPointer: number | null = null;
+    let previousPointerX = 0;
+    let previousPointerY = 0;
     function fitViewport() {
       const { clientWidth: width, clientHeight: height } = container;
       visible = width > 0 && height > 0;
@@ -112,6 +125,41 @@ export default function CreationDayOne({
       unavailable();
     };
     renderer.domElement.addEventListener('webglcontextlost', lost);
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.userSelect = 'none';
+    const endCameraDrag = (event?: PointerEvent) => {
+      if (event && dragPointer !== event.pointerId) return;
+      if (dragPointer !== null && renderer.domElement.hasPointerCapture(dragPointer))
+        renderer.domElement.releasePointerCapture(dragPointer);
+      dragPointer = null;
+      container.removeAttribute('data-orbiting');
+    };
+    const beginCameraDrag = (event: PointerEvent) => {
+      if (event.target !== renderer.domElement || event.button !== 0) return;
+      const bounds = renderer.domElement.getBoundingClientRect();
+      if (event.pointerType === 'touch' && event.clientX < bounds.left + bounds.width * 0.48) return;
+      dragPointer = event.pointerId;
+      previousPointerX = event.clientX;
+      previousPointerY = event.clientY;
+      renderer.domElement.setPointerCapture(event.pointerId);
+      container.dataset.orbiting = 'true';
+      event.preventDefault();
+    };
+    const moveCameraDrag = (event: PointerEvent) => {
+      if (dragPointer !== event.pointerId) return;
+      thirdPersonCamera.orbit(event.clientX - previousPointerX, event.clientY - previousPointerY);
+      previousPointerX = event.clientX;
+      previousPointerY = event.clientY;
+      event.preventDefault();
+    };
+    renderer.domElement.addEventListener('pointerdown', beginCameraDrag);
+    renderer.domElement.addEventListener('pointermove', moveCameraDrag);
+    renderer.domElement.addEventListener('pointerup', endCameraDrag);
+    renderer.domElement.addEventListener('pointercancel', endCameraDrag);
+    renderer.domElement.addEventListener('lostpointercapture', endCameraDrag);
+    const clearCameraDrag = () => endCameraDrag();
+    window.addEventListener('blur', clearCameraDrag);
+    document.addEventListener('visibilitychange', clearCameraDrag);
     window.addEventListener('blur', clearInput);
     document.addEventListener('visibilitychange', clearInput);
     renderer.setAnimationLoop((now) => {
@@ -198,19 +246,27 @@ export default function CreationDayOne({
         desired.lerp(sweepPosition, weight);
         look.lerp(sweepTarget, weight);
       }
-      target.lerp(look, 1 - Math.exp(-dt * (playing ? 2.5 : 6)));
-      camera.position.lerp(desired, 1 - Math.exp(-dt * 4));
-      camera.lookAt(target);
+      if (playing && !reduced.matches) thirdPersonCamera.present(desired, look, dt);
+      else thirdPersonCamera.follow(actor, dt);
       renderer.render(world.scene, camera);
       if (!container.dataset.ready) container.dataset.ready = 'true';
     });
     viewport.current?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener('blur', clearInput);
+      window.removeEventListener('blur', clearCameraDrag);
       document.removeEventListener('visibilitychange', clearInput);
+      document.removeEventListener('visibilitychange', clearCameraDrag);
       resize.disconnect();
       renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener('webglcontextlost', lost);
+      renderer.domElement.removeEventListener('pointerdown', beginCameraDrag);
+      renderer.domElement.removeEventListener('pointermove', moveCameraDrag);
+      renderer.domElement.removeEventListener('pointerup', endCameraDrag);
+      renderer.domElement.removeEventListener('pointercancel', endCameraDrag);
+      renderer.domElement.removeEventListener('lostpointercapture', endCameraDrag);
+      endCameraDrag();
+      cameraControl.current = null;
       world.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
@@ -229,6 +285,8 @@ export default function CreationDayOne({
       aria-describedby="creation-3d-controls"
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget &&
+          (event.target as HTMLElement).closest('button, a, input, textarea, select, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
         if (event.altKey || event.metaKey || event.ctrlKey) return;
         if (movement.has(key)) {
@@ -243,6 +301,17 @@ export default function CreationDayOne({
       onKeyUp={(event) => keys.current.delete(event.key.toLowerCase())}
     >
       <div ref={host} className={css.canvas} />
+      <button
+        type="button"
+        className={css.recenter}
+        aria-label="Recentralizar câmera atrás do Viajante"
+        title="Recentralizar câmera"
+        onClick={() => {
+          cameraControl.current?.recenter();
+          viewport.current?.focus({ preventScroll: true });
+        }}
+      >Centralizar câmera</button>
+      <span className={css.cameraHint} aria-hidden="true">Arraste o cenário para olhar ao redor</span>
       <header className={css.title} data-playing={playing}>
         <small>Gênesis 1:3–5 · Representação artística</small>
         <h2>Dia 1 — Luz e trevas</h2>

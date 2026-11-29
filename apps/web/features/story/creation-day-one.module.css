@@ -1,7 +1,7 @@
 .scene {
   position: relative;
   isolation: isolate;
-  height: clamp(27rem, 62svh, 43rem);
+  height: clamp(27rem, min(70svh, calc(100svh - 15rem)), 50rem);
   overflow: hidden;
   border: 1px solid #726955;
   border-radius: 1rem;
@@ -22,6 +22,9 @@
   height: 100%;
   display: block;
 }
+
+.canvas canvas { cursor: grab; touch-action: none; }
+.scene[data-orbiting='true'] .canvas canvas { cursor: grabbing; }
 
 .title {
   position: absolute;
@@ -103,8 +106,29 @@
 .interact {
   position: absolute;
   right: .65rem;
-  bottom: .7rem;
+  bottom: 4.3rem;
   padding: .3rem .65rem;
+}
+
+.recenter {
+  position: absolute;
+  z-index: 2;
+  top: clamp(.65rem, 3vw, 1.4rem);
+  right: clamp(.65rem, 3vw, 1.4rem);
+  padding-inline: .65rem;
+  background: #101729d9 !important;
+}
+
+.cameraHint {
+  position: absolute;
+  top: 3.8rem;
+  right: clamp(.65rem, 3vw, 1.4rem);
+  max-width: 10rem;
+  color: #f1dfbd;
+  font-size: .68rem;
+  text-align: right;
+  text-shadow: 0 1px 3px #080e20;
+  pointer-events: none;
 }
 
 @media (pointer: fine) {
@@ -113,6 +137,16 @@
 }
 
 @media (max-width: 480px) {
-  .scene { height: clamp(23rem, 60svh, 33rem); }
-  .interact { max-width: 6.25rem; }
+  .scene { height: clamp(25rem, min(70svh, calc(100svh - 15rem)), 42rem); }
+  .pad {
+    bottom: max(8.5rem, calc(env(safe-area-inset-bottom) + 8rem));
+    left: max(.65rem, env(safe-area-inset-left));
+  }
+  .interact {
+    bottom: max(8.5rem, calc(env(safe-area-inset-bottom) + 8rem));
+    right: max(.65rem, env(safe-area-inset-right));
+    max-width: 7.3rem;
+  }
+  .recenter { padding-inline: .45rem; font-size: .76rem; }
+  .cameraHint { top: 3.5rem; max-width: 7.5rem; font-size: .62rem; }
 }
