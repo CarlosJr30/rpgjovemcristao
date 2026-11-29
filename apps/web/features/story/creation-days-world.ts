@@ -48,10 +48,19 @@ export function buildCreationDaysWorld(
   const water = day === 2 || day === 3 || day === 5 ? addCreationWater(scene, day, compact) : undefined;
   if (day === 2 && water) water.surface.position.y = 0.12;
   const vegetation = day === 3 || day >= 5 ? addCreationVegetation(scene, day as 3 | 5 | 6 | 7, compact) : undefined;
+  if (day === 3) {
+    terrain.ground.material.color.set('#728891');
+    if (vegetation) {
+      vegetation.groves.name = 'creation-day-3-groves';
+      vegetation.groves.scale.y = .08;
+    }
+  }
 
   const animated: Array<{ object: T.Object3D; kind: 'bird' | 'fish' | 'plant' | 'orbit' | 'leg' | 'wing' | 'tail'; phase: number; baseY: number; baseX?: number; baseZ?: number }> = [];
   let celestial: T.Group | undefined;
   let stars: T.Points<T.BufferGeometry, T.PointsMaterial> | undefined;
+  let solarLuminary: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
+  let lunarLuminary: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
   let humanTableau: T.Group | undefined;
   const material = (color: string, roughness = 0.78, emissive?: string) => new T.MeshStandardMaterial({ color, roughness, ...(emissive ? { emissive, emissiveIntensity: 0.36 } : {}) });
   const addMesh = (geometry: T.BufferGeometry, color: string, position: [number, number, number], scale: [number, number, number] = [1, 1, 1], parent: T.Object3D = scene, roughness = 0.78, emissive?: string) => {
@@ -65,6 +74,8 @@ export function buildCreationDaysWorld(
   let youngPlants: T.Group | undefined;
   if (day === 3) {
     const field = groupAt(0, 0, 0);
+    field.name = 'creation-day-3-young-plants';
+    field.scale.y = .04;
     youngPlants = field;
     const stemGeometry = new T.CylinderGeometry(0.035, 0.07, 1, 5);
     const stemMaterial = material('#54804b');
@@ -99,12 +110,17 @@ export function buildCreationDaysWorld(
   }
   if (day === 4) {
     const orbit = groupAt(0, 0, -27);
+    orbit.name = 'creation-day-4-luminaries';
     celestial = orbit;
     orbit.position.y = 4.2;
     const solar = addMesh(new T.SphereGeometry(1.84, 32, 20), '#ffda81', [-5.7, -1.7, 0], [1, 1, 1], orbit, .62, '#ffb149');
+    solar.name = 'creation-day-4-sun';
+    solarLuminary = solar;
     solar.material.emissiveIntensity = 2.1;
     solar.castShadow = false;
     const lunar = addMesh(new T.SphereGeometry(1.23, 28, 18), '#b5c5e6', [6.5, .9, 0], [1, 1, 1], orbit, .93, '#6f8db2');
+    lunar.name = 'creation-day-4-moon';
+    lunarLuminary = lunar;
     lunar.material.bumpMap = terrain.relief;
     lunar.material.bumpScale = .22;
     lunar.castShadow = false;
@@ -128,6 +144,7 @@ export function buildCreationDaysWorld(
     const starGeometry = new T.BufferGeometry();
     starGeometry.setAttribute('position', new T.BufferAttribute(starPositions, 3));
     stars = new T.Points(starGeometry, new T.PointsMaterial({ color: '#fff1ce', size: .115, transparent: true, opacity: .75, depthWrite: false, fog: false }));
+    stars.name = 'creation-day-4-stars';
     scene.add(stars);
   }
   if (day === 5) {
@@ -256,6 +273,9 @@ export function buildCreationDaysWorld(
   const dayColor = fog.color.clone();
   const firmamentColor = new T.Color('#b0d6e2');
   const nightColor = new T.Color('#464361');
+  const dayThreeWetGround = new T.Color('#728891');
+  const dayThreeDryGround = new T.Color('#ffffff');
+  const dayThreeDryFog = new T.Color('#b8c4a2');
   let played = false;
   return {
     scene, avatar, torso, cloak, legs, arms, markerGroups,
@@ -273,22 +293,32 @@ export function buildCreationDaysWorld(
       }
       if (water) {
         water.time.value = time;
-        if (day === 3) water.surface.position.y = -.16 - T.MathUtils.smoothstep(reveal, .02, .49) * .16;
+        if (day === 3) {
+          water.surface.position.y = T.MathUtils.lerp(-.05, -.30, T.MathUtils.smoothstep(reveal, .04, .72));
+        }
       }
       if (day === 3 && vegetation && youngPlants) {
-        const growth = T.MathUtils.smoothstep(reveal, .18, .92);
-        vegetation.groves.scale.y = .68 + growth * .32;
-        youngPlants.scale.y = .19 + growth * .81;
+        const landReveal = T.MathUtils.smoothstep(reveal, .12, .88);
+        vegetation.groves.scale.y = .08 + landReveal * .92;
+        youngPlants.scale.y = .04 + landReveal * .96;
+        terrain.ground.material.color.lerpColors(dayThreeWetGround, dayThreeDryGround, landReveal);
+        fog.color.copy(dayColor).lerp(dayThreeDryFog, landReveal);
+        ambient.intensity = T.MathUtils.lerp(.95, 1.38, landReveal);
+        sun.intensity = T.MathUtils.lerp(1.45, 2.6, landReveal);
       }
-      if (celestial && stars) {
-        const night = .19 + .81 * T.MathUtils.smoothstep(reveal, .38, .95);
+      if (day === 4 && celestial && stars && solarLuminary && lunarLuminary) {
+        const appearance = T.MathUtils.smoothstep(reveal, .03, .43);
+        const night = T.MathUtils.smoothstep(reveal, .43, .96);
         sky.night.value = night;
+        celestial.scale.setScalar(.08 + appearance * .92);
         celestial.rotation.z = -.04 + night * .27;
         celestial.position.y = 4.2 + night * 1.65;
-        stars.material.opacity = .32 + night * .66;
+        solarLuminary.material.emissiveIntensity = .2 + (1 - night) * 1.9;
+        lunarLuminary.material.emissiveIntensity = .15 + night * .9;
+        stars.material.opacity = .025 + night * .82;
         fog.color.copy(dayColor).lerp(nightColor, night);
-        ambient.intensity = 1.48 - night * .70;
-        sun.intensity = 3.0 - night * 2.06;
+        ambient.intensity = 1.2 - night * .24;
+        sun.intensity = 2.6 - night * 1.35;
       }
       if (humanTableau) {
         const emergence = T.MathUtils.smoothstep(reveal, .35, .92);

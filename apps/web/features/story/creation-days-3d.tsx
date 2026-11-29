@@ -153,17 +153,23 @@ export default function CreationDays3D({
         setNearMarker(closest || undefined);
         if (closest) observe(closest);
       }
-      const cinematicDuration = dayNumber === 2 && reducedMotion.matches ? 2400 : 7200;
+      const reducedMotionSequence = reducedMotion.matches && [2, 3, 4].includes(dayNumber);
+      const cinematicDuration = reducedMotionSequence ? 2400 : 7200;
       const elapsedCinematic = isCinematic ? now - isCinematic.started : 0;
       const cinematicProgress = isCinematic ? Math.min(1, elapsedCinematic / cinematicDuration) : 0;
-      const visualProgress = dayNumber === 2 && reducedMotion.matches && isCinematic
-        ? 1
-        : cinematicProgress;
+      const reducedMotionBeat = Math.min(2, Math.floor(elapsedCinematic / (cinematicDuration / 3)));
+      const visualProgress = !isCinematic
+        ? 0
+        : dayNumber === 2 && reducedMotion.matches
+          ? 1
+          : reducedMotionSequence
+            ? reducedMotionBeat / 2
+            : cinematicProgress;
       world.update(reducedMotion.matches ? 0 : time, visualProgress);
       desired.set(actor.x * 0.9 + 0.4, 3.05, actor.z + (compact ? 5.8 : 5.3));
       look.set(actor.x * 0.8, 1.2, actor.z - 3.2);
       if (isCinematic) {
-        if (!(dayNumber === 2 && reducedMotion.matches)) {
+        if (!reducedMotionSequence) {
           cinematicShot.getPoint(T.MathUtils.smoothstep(cinematicProgress, 0.04, 0.96), desired);
           look.set(0, 2.2, -13);
           if (dayNumber === 4) {
@@ -174,7 +180,7 @@ export default function CreationDays3D({
             look.set(4.4, 2.5, -24);
           }
         }
-        const beat = Math.min(2, Math.floor(elapsedCinematic / (cinematicDuration / 3)));
+        const beat = reducedMotionBeat;
         setCaption((current) => current === beat ? current : beat);
         if (elapsedCinematic >= cinematicDuration) {
           cinematic.current = null;
@@ -239,7 +245,7 @@ export default function CreationDays3D({
           <small>{CREATION_DAY_SCENES[dayNumber].source}</small>
           <p aria-live="polite">{beats[dayNumber]![caption]}</p>
           <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
-            {caption < 2 ? 'Continuar sequência' : dayNumber === 2 ? 'Voltar à exploração' : 'Ir para a pergunta'}
+            {caption < 2 ? 'Continuar sequência' : [2, 3, 4].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
           </button>
         </div>
       ) : (

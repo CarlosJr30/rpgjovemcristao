@@ -104,6 +104,7 @@ export function addCreationTerrain(scene: T.Scene, day: Day, compact: boolean) {
   const ground = new T.Mesh(terrain, new T.MeshStandardMaterial({
     vertexColors: true, roughness: .94, map: groundColor, bumpMap: groundColor, bumpScale: .26,
   }));
+  if (day === 3) ground.name = 'creation-day-3-ground';
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -146,7 +147,7 @@ export function addCreationTerrain(scene: T.Scene, day: Day, compact: boolean) {
   boulders.receiveShadow = true;
   scene.add(boulders);
 
-  return { relief, groundColor };
+  return { relief, groundColor, ground };
 }
 
 export function addCreationVegetation(scene: T.Scene, day: 3 | 5 | 6 | 7, compact: boolean) {
