@@ -390,6 +390,7 @@ export function CreationExplorerView({
   const objectivesButton = useRef<HTMLButtonElement>(null);
   const objectivesHeading = useRef<HTMLHeadingElement>(null);
   const challengeDialog = useRef<HTMLElement>(null);
+  const challengeTrigger = useRef<HTMLButtonElement | null>(null);
   const confirmationDialog = useRef<HTMLDivElement>(null);
   const confirmationButton = useRef<HTMLButtonElement>(null);
   const returnToDay = useRef(false);
@@ -411,7 +412,10 @@ export function CreationExplorerView({
       heading?.focus();
     } else if (returnToDay.current) {
       returnToDay.current = false;
-      focusExploration();
+      const trigger = challengeTrigger.current;
+      challengeTrigger.current = null;
+      if (trigger?.isConnected && !trigger.hidden) trigger.focus({ preventScroll: true });
+      else focusExploration();
     }
   }, [challengePanelOpen, confirmationOpen, diaryOpen, section, focusExploration]);
 
@@ -495,7 +499,8 @@ export function CreationExplorerView({
     }
   }
 
-  function openChallenge() {
+  function openChallenge(event: MouseEvent<HTMLButtonElement>) {
+    challengeTrigger.current = event.currentTarget;
     setConfirmationOpen(false);
     setChallengePanelOpen(true);
   }
@@ -510,11 +515,12 @@ export function CreationExplorerView({
     if (objectivesOpen) objectivesHeading.current?.focus();
   }, [objectivesOpen]);
 
-  function closeChallenge() {
+  function closeChallenge(restoreFocus = true) {
     if (savingDay) return;
     setConfirmationOpen(false);
     setChallengePanelOpen(false);
-    returnToDay.current = true;
+    returnToDay.current = restoreFocus;
+    if (!restoreFocus) challengeTrigger.current = null;
   }
 
   function trapChallengeTab(event: KeyboardEvent<HTMLElement>) {
@@ -577,6 +583,8 @@ export function CreationExplorerView({
   }
   function changeScene(next: number) {
     if (dayRequest.current) return;
+    returnToDay.current = false;
+    challengeTrigger.current = null;
     setChallengePanelOpen(false);
     setConfirmationOpen(false);
     setSubmissionUncertain(false);
@@ -1098,7 +1106,7 @@ export function CreationExplorerView({
             Observações locais nesta sessão: {observedMarkerIds.length} de {day.markers.length}. Elas não concluem marcos nem liberam a avaliação.
           </p>
         </section>
-        <nav className={css.gameHud} aria-label="Controles da exploração" data-objectives-open={objectivesOpen} data-day-one-3d={dayOne3D}>
+        <nav className={css.gameHud} aria-label="Controles da exploração" data-objectives-open={objectivesOpen} data-day-one-3d={dayOne3D} data-challenge-available={Boolean(challengeAction && !objectivesOpen)}>
           <Link href="/journey">← Jornada</Link>
           <span className={css.hudInfo}>
             <strong>Dia {dayNumber} — {day.title}</strong>
@@ -1106,7 +1114,7 @@ export function CreationExplorerView({
             <small role="status" aria-live="polite">{dayNumber === 1 ? objectiveMessage : nearby ? `${nearby.label} ao alcance · E para interagir` : objectiveMessage}</small>
           </span>
           {nearby && <span className={css.hudPrompt} role="status" aria-live="polite">E — Interagir: {nearby.label}</span>}
-          {dayNumber === 1 && !objectivesOpen && challengeAction}
+          {!objectivesOpen && challengeAction}
           <button ref={objectivesButton} type="button" aria-controls="creation-objectives" aria-expanded={objectivesOpen} onClick={() => {
             setObjectivesOpen(!objectivesOpen);
             if (objectivesOpen && dayOne3D) focusExploration();
@@ -1220,7 +1228,7 @@ export function CreationExplorerView({
             tabIndex={-1}
             onKeyDown={trapChallengeTab}
           >
-            <button type="button" className={css.challengeClose} onClick={closeChallenge} disabled={savingDay} aria-label="Fechar desafio">
+            <button type="button" className={css.challengeClose} onClick={() => closeChallenge()} disabled={savingDay} aria-label="Fechar desafio">
               Fechar
             </button>
             <p className={css.challengeEyebrow}>Dia {dayNumber} · Desafio b&iacute;blico</p>
@@ -1263,7 +1271,7 @@ export function CreationExplorerView({
                 {dayNumber < days.length ? (
                   <button type="button" onClick={() => changeScene(dayNumber)}>Pr&oacute;ximo Dia</button>
                 ) : remote && harmonyUnlocked ? (
-                  <button type="button" onClick={() => { closeChallenge(); void openHarmony(); }}>Continuar para a Harmonia</button>
+                  <button type="button" onClick={() => { closeChallenge(false); void openHarmony(); }}>Continuar para a Harmonia</button>
                 ) : null}
               </div>
             ) : remote && attemptConsumed ? (
@@ -1283,19 +1291,17 @@ export function CreationExplorerView({
               </div>
             ) : challengeOpen && canEvaluate ? (
               <form
-                className={dayOne3D ? css.dayOneChallenge : css.challengeForm}
+                className={css.dayOneChallenge}
                 onSubmit={submitAnswer}
                 tabIndex={-1}
                 aria-label={remote ? 'Desafio da Cria\u00e7\u00e3o' : 'Desafio demonstrativo'}
               >
-                {dayOne3D && (
-                  <div className={css.dayOneChallengeHeader}>
-                    <div className={css.dayOnePortrait}>
-                      <AvatarRuntime traveler={traveler} mode="thumbnail" label={'Viajante ' + traveler.name} />
-                    </div>
-                    <p><strong>Desafio do Dia 1</strong><span>G&ecirc;nesis 1:3&ndash;5</span></p>
+                <div className={css.dayOneChallengeHeader}>
+                  <div className={css.dayOnePortrait}>
+                    <AvatarRuntime traveler={traveler} mode="thumbnail" label={'Viajante ' + traveler.name} />
                   </div>
-                )}
+                  <p><strong>Desafio do Dia {dayNumber} · {day.title}</strong><span>{day.reference}</span></p>
+                </div>
                 <fieldset disabled={savingDay || submissionUncertain}>
                   <legend>{study?.question ?? day.question}</legend>
                   {(study?.options ?? day.options).map((option, index) => (

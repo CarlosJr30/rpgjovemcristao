@@ -57,11 +57,13 @@ vi.mock('./creation-days-3d', () => ({
     onUnavailable,
     onObserveMarker,
     onCompleteMarker,
+    markers,
   }: {
     dayNumber: number;
     onUnavailable: () => void;
     onObserveMarker: (id: string) => void;
     onCompleteMarker: (id: string) => void;
+    markers: { id: string; label: string }[];
   }) => (
     <div data-testid={`creation-3d-day-${dayNumber}`}>
       <button type="button" onClick={() => onObserveMarker(`creation-day-${dayNumber}-marker-1`)}>
@@ -70,6 +72,11 @@ vi.mock('./creation-days-3d', () => ({
       <button type="button" onClick={() => onCompleteMarker(`creation-day-${dayNumber}-marker-1`)}>
         Concluir marco Dia {dayNumber}
       </button>
+      {markers.map(({ id, label }) => (
+        <button key={id} type="button" onClick={() => onCompleteMarker(id)}>
+          Concluir marco: {label}
+        </button>
+      ))}
       <button type="button" onClick={onUnavailable}>
         Simulate Day {dayNumber} renderer failure
       </button>
@@ -505,7 +512,58 @@ test('Day 1 offers the authorized challenge after the Marco da Luz without appro
   expect(repository.submitDay).not.toHaveBeenCalled();
   expect(screen.getByText(/Dias confirmados pelo servidor: 0 de 7/)).toBeInTheDocument();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar desafio' }));
-  expect(scene).toHaveFocus();
+  expect(within(hud).getByRole('button', { name: openChallenge })).toHaveFocus();
+});
+
+test.each([
+  { day: 2, title: 'Firmamento', reference: 'Gênesis 1:6–8', markers: ['Marco do céu'] },
+  { day: 3, title: 'Terra e vegetação', reference: 'Gênesis 1:9–13', markers: ['Terra', 'Mares', 'Vegetação'] },
+  { day: 4, title: 'Luminares', reference: 'Gênesis 1:14–19', markers: ['Marco dos luminares'] },
+  { day: 5, title: 'Aves e criaturas das águas', reference: 'Gênesis 1:20–23', markers: ['Marco da vida'] },
+  { day: 6, title: 'Animais terrestres e humanidade', reference: 'Gênesis 1:24–31', markers: ['Marco da humanidade'] },
+  { day: 7, title: 'Descanso e reflexão', reference: 'Gênesis 2:1–3', markers: ['Marco do descanso'] },
+])('offers Day $day challenge from HUD and Objectives with the shared premium dialog', async ({ day, title, reference, markers }) => {
+  vi.stubGlobal('WebGL2RenderingContext', class WebGL2RenderingContext {});
+  const repository = makeRepository();
+  const initial = {
+    ...remoteSnapshot,
+    completedDays: Array.from({ length: day - 1 }, (_, index) => index + 1),
+    consumedDays: [],
+  };
+  repository.read.mockResolvedValue(initial);
+  const hud = render(
+    <CreationExplorerView traveler={traveler} remote={{ accountId: 'owner', initial, repository }} />,
+  );
+  const openLabel = 'Abrir desafio bíblico';
+  expect(await screen.findByTestId(`creation-3d-day-${day}`)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: openLabel })).not.toBeInTheDocument();
+
+  for (const marker of markers) {
+    fireEvent.click(screen.getByRole('button', { name: `Concluir marco: ${marker}` }));
+  }
+  const objectivesButton = screen.getByRole('button', { name: 'Objetivos' });
+  fireEvent.click(objectivesButton);
+  const objectives = screen.getByRole('complementary');
+  const objectiveAction = within(objectives).getByRole('button', { name: openLabel });
+  expect(objectiveAction).toBeVisible();
+  fireEvent.click(objectiveAction);
+
+  const dialog = screen.getByRole('dialog', { name: title });
+  expect(dialog).toHaveFocus();
+  expect(within(dialog).getByText(`Desafio do Dia ${day} · ${title}`)).toBeInTheDocument();
+  expect(within(dialog).getByText(reference, { exact: true })).toBeInTheDocument();
+  expect(within(dialog).getByRole('form', { name: 'Desafio da Criação' }).className).toMatch(/dayOneChallenge/);
+  expect(repository.submitDay).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar desafio' }));
+  expect(objectiveAction).toHaveFocus();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fechar objetivos' }));
+  const hudAction = within(hud.container.querySelector('nav')!).getByRole('button', { name: openLabel });
+  expect(hudAction).toBeVisible();
+  fireEvent.click(hudAction);
+  expect(screen.getByRole('dialog', { name: title })).toHaveFocus();
+  fireEvent.keyDown(window, { key: 'Escape' });
+  expect(hudAction).toHaveFocus();
 });
 
 test('keeps local observations separate from marker completion and challenge access', async () => {

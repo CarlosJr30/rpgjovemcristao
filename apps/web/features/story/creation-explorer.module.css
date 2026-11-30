@@ -97,7 +97,8 @@
   border-radius: 14px; background: #101a25ef; color: #fff6e5;
 }
 .gameHud[data-objectives-open='true'],
-.gameHud[data-day-one-3d='true'] {
+.gameHud[data-day-one-3d='true'],
+.gameHud[data-challenge-available='true'] {
   position: static;
   width: 100%;
   margin: 0;
@@ -111,7 +112,11 @@
   background: #f4d59c;
   color: #252013;
   font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
 }
+.gameHud .challengeEntry:hover { background: #ffe4ad; transform: translateY(-1px); }
+.gameHud .challengeEntry:active { background: #e7c47e; transform: translateY(0); }
 .hudInfo { display: grid; gap: 2px; min-width: 0; padding: 0 5px; }
 .hudInfo strong { font-size: .9rem; line-height: 1.2; }
 .hudInfo small { color: #e5d8bd; font-size: .73rem; line-height: 1.25; }
@@ -399,7 +404,9 @@
   }
   .playArea { padding: 0; border-radius: 0; }
   .gameHud { position: fixed; bottom: max(6px, env(safe-area-inset-bottom)); left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); width: auto; margin: 0; gap: 4px; justify-content: space-between; }
+  .gameHud[data-challenge-available='true'] { position: fixed; width: auto; }
   .gameHud a, .gameHud button { min-height: 44px; padding: 0 9px; font-size: .84rem; }
+  .gameHud .challengeEntry { flex: 1 1 100%; justify-content: center; }
   .hudInfo { flex: 1 1 100%; order: -1; text-align: center; }
   .hudPrompt { flex: 1 1 100%; text-align: center; }
 }
