@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { ArchiveAccess } from '../release-ebd/archive';
 import type { ArchiveSnapshot } from '../../lib/supabase/online-sync';
 import { readStoryProgress } from '../../lib/supabase/story-progress-read';
@@ -19,6 +19,7 @@ import {
 import { GARDEN, GARDEN_CONTENT } from '../journey/data/campaign';
 import { diaryView } from '../journey/data/diaryView';
 import css from './story.module.css';
+import { PanoramicJourneyMap } from './panoramic-map';
 import { ProgressReward } from '../chest-reveal/progress-reward';
 
 export function JourneyReadScreen({
@@ -146,35 +147,7 @@ export function JourneyReadView({
           não salvam conclusão nem concedem recompensas.
         </p>
       </header>
-      {!world && (
-        <ol className={css.grid} aria-label="Mundos bíblicos">
-          {WORLDS.map((w) => {
-            const count = w.stories.filter((s) => completed(s.id)).length;
-            return (
-              <li
-                key={w.id}
-                className={css.card}
-                style={{ '--world-color': w.color } as CSSProperties}
-              >
-                <span className={css.symbol} aria-hidden="true">
-                  {w.symbol}
-                </span>
-                <span className={css.eyebrow}>
-                  Mundo {w.order.toString().padStart(2, '0')}
-                </span>
-                <h2>{w.title}</h2>
-                <p>{w.description}</p>
-                <p>
-                  {w.stories.length
-                    ? `${count}/${w.stories.length} histórias com conclusão registrada`
-                    : 'Bloqueado · Conteúdo em preparação'}
-                </p>
-                <Link href={worldRoute(w.id)}>Consultar {w.title} →</Link>
-              </li>
-            );
-          })}
-        </ol>
-      )}
+      {!world && <PanoramicJourneyMap travelerId={traveler.id} records={records} />}
       {world && (
         <p className={css.notice}>
           Contexto das referências: {world.chronology}

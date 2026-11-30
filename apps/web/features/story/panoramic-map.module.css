@@ -1,0 +1,27 @@
+.section{color:#f7efd9;margin:28px 0;border-radius:22px;overflow:hidden;background:#15251e;border:1px solid #b79a5c55}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:20px;padding:24px;background:linear-gradient(120deg,#233e32,#172820)}
+.heading h2{font:clamp(1.35rem,3vw,2.2rem)/1.15 Georgia,serif;margin:4px 0 10px}
+.heading p{margin:0;max-width:65ch;line-height:1.5;color:#e2dccb}
+.heading .kicker{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:#edcf8e}
+.zoomControls{display:flex;align-items:center;flex-shrink:0;gap:5px;flex-wrap:wrap}
+.zoomControls button{min-width:44px;min-height:44px;border:1px solid #d6be80;background:#2b4436;color:#fff4cf;border-radius:10px;cursor:pointer;font:inherit}
+.zoomControls output{min-width:48px;text-align:center;font-size:.83rem}
+.viewport{overflow-x:auto;overscroll-behavior-inline:contain;touch-action:pan-x pan-y;scrollbar-color:#aa9461 #20382c;cursor:grab}
+.viewport:active{cursor:grabbing}
+.viewport:focus-visible{outline:3px solid #ffdb82;outline-offset:-4px}
+.landscape{position:relative;min-width:100%;height:560px;margin:0;padding:0;list-style:none;background:linear-gradient(180deg,#102a2daa,#1c362255),linear-gradient(12deg,#132d25 12%,#36553a 35%,#b79c60 54%,#27483d 70%,#102628 95%),url('/assets/journey/act_01_journey_map.png') center / cover}
+.landscape:before{content:'';position:absolute;left:4%;right:4%;top:50%;height:5px;border-radius:100%;background:repeating-linear-gradient(90deg,#ffe7a4 0 21px,transparent 21px 30px);transform:rotate(-1deg);opacity:.75;box-shadow:0 0 18px #e7b5648c}
+.territory{position:absolute;transform:translateY(-18%);width:214px;z-index:1}
+.nodeNumber{display:inline-grid;place-items:center;width:36px;height:36px;margin:0 0 6px 16px;border-radius:50%;background:#e9ce87;color:#273529;font-weight:700;border:3px solid #f8edc5;box-shadow:0 0 20px #e6ce89}
+.nodeCard{background:#17271ff2;border:1px solid #d8b97799;border-radius:14px;padding:14px;box-shadow:0 14px 35px #0008}
+.symbol{font-size:1.7rem;color:#eccb83}
+.nodeCard h3{font:1.15rem/1.2 Georgia,serif;margin:4px 0}
+.nodeCard p{font-size:.8rem;line-height:1.35;margin:7px 0;color:#e3dfd2;min-height:32px}
+.nodeCard progress{display:block;width:100%;height:8px;accent-color:#d7b66d;margin-top:7px}
+.progressLabel,.percent,.pending{display:block;font-size:.72rem;color:#e0d2ae}
+.pending{margin:12px 0}
+.nodeCard a{display:block;margin-top:12px;color:#f4d18a;text-decoration:underline;text-underline-offset:4px;font-size:.82rem;font-weight:700}
+.nodeCard a:focus-visible,.zoomControls button:focus-visible{outline:3px solid #ffe4a0;outline-offset:3px}
+.footer{margin:0;padding:14px 24px;color:#dcd2b6;font-size:.8rem;line-height:1.5}
+@media(max-width:640px){.heading{align-items:start;flex-direction:column;padding:18px}.landscape{height:540px}.footer{padding:14px 18px}}
+@media(prefers-reduced-motion:reduce){.section *{scroll-behavior:auto!important}}
