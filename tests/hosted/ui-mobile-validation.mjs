@@ -224,8 +224,14 @@ try {
       check('origins preserves five stories without splitting Eden and Fall', await page.getByRole('list', { name: 'Histórias de As Origens' }).getByRole('listitem').count() === 5);
       for (const id of ['creation','garden-choice','cain-abel','noah-ark','babel']) {
         await page.goto(origin + '/journey/stories/' + id);
-        await expect(page.getByRole('region', { name: 'Objetivos e requisitos' })).toBeVisible();
-        check('read-only story ' + id + ' has no completion action', await page.locator('main button,main textarea,main input').count() === 0);
+        if (id === 'creation') {
+          await expect(page).toHaveURL(/\/journey\/stories\/creation\/explore$/);
+          await expect(page.getByRole('heading', { level: 1, name: /^Dia 1/ })).toBeVisible();
+          check('creation story opens its dedicated exploration', true);
+        } else {
+          await expect(page.getByRole('region', { name: 'Objetivos e requisitos' })).toBeVisible();
+          check('read-only story ' + id + ' has no completion action', await page.locator('main button,main textarea,main input').count() === 0);
+        }
         check('read-only story ' + id + ' fits mobile viewport', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await page.reload();
