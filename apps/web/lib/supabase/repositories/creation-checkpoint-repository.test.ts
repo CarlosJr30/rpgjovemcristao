@@ -246,19 +246,29 @@ describe('STORY-007 checkpoint adapter', () => {
     ).rejects.toThrow(TypeError);
     await expect(repository.read('traveler-a')).resolves.toEqual(snapshot);
 
+    rpc.mockRejectedValueOnce(new Error('offline'));
+    await expect(repository.read('traveler-a')).rejects.toMatchObject({
+      kind: 'network',
+      message: 'Não foi possível confirmar o estado oficial dos checkpoints.',
+    });
+
     rpc.mockResolvedValueOnce({
       data: { ...snapshot, completedDays: [1, 1] },
       error: null,
     });
-    await expect(repository.read('traveler-a')).rejects.toThrow(
-      'dias fora da sequ?ncia',
-    );
+    await expect(repository.read('traveler-a')).rejects.toMatchObject({
+      name: 'CreationCheckpointReadFailure',
+      kind: 'invalid-response',
+      message: 'Não foi possível confirmar o estado oficial dos checkpoints.',
+    });
     rpc.mockResolvedValueOnce({
       data: null,
-      error: { message: 'permission denied' },
+      error: { message: 'permission denied', code: '42501' },
     });
-    await expect(repository.read('traveler-a')).rejects.toThrow(
-      'permission denied',
-    );
+    await expect(repository.read('traveler-a')).rejects.toMatchObject({
+      name: 'CreationCheckpointReadFailure',
+      kind: 'traveler-authorization',
+      message: 'Não foi possível confirmar o estado oficial dos checkpoints.',
+    });
   });
 });

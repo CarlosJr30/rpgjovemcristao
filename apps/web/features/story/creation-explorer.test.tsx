@@ -121,12 +121,14 @@ test('opens day one directly in the local demonstration without claiming officia
     within(alternative).getByRole('button', { name: 'Marco da luz' }),
   );
   expect(screen.getByTestId('traveler-position')).toHaveStyle({ left: '22%' });
-  fireEvent.click(screen.getByLabelText('O painel de recompensas.'));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'O painel de recompensas.' }));
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
-  expect(screen.getAllByText(/Tente novamente/).length).toBeGreaterThan(0);
-  fireEvent.click(screen.getByLabelText('O portal do Santuário.'));
+  expect(screen.getAllByText(/tente novamente/i).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('radio', { name: 'O portal do Santuário.' }));
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
-  expect(screen.getByText(/Resposta correta.*portal do Santuário/)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Resposta correta' })).toBeInTheDocument();
+  expect(screen.getByText('O portal do Santuário.')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Voltar à Jornada/ })).toHaveAttribute('href', '/journey');
   expect(screen.queryByText('Santuário da Jornada')).not.toBeInTheDocument();
   expect(storageWrite).not.toHaveBeenCalled();
@@ -228,6 +230,7 @@ test('requires each day’s educational interaction and correct answer before ad
         }
       }
     }
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
     if (index === 2)
       expect(
         within(
@@ -240,11 +243,11 @@ test('requires each day’s educational interaction and correct answer before ad
       .find((radio) => radio !== answer)!;
     const advance =
       index < 6
-        ? `Prosseguir para o Dia ${index + 2}`
+        ? `Próximo Dia ${index + 2}`
         : 'Abrir Harmonia da Criação';
     fireEvent.click(wrong);
     submit();
-    expect(screen.getByText(/Tente novamente/)).toBeInTheDocument();
+    expect(screen.getByText(/tente novamente/i)).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: advance }),
     ).not.toBeInTheDocument();
@@ -718,9 +721,15 @@ test('resends the same daily answer after a lost response and waits for a confir
   const first = { ...remoteSnapshot, completedDays: [] };
   repo.submitDay
     .mockRejectedValueOnce(new Error('connection lost'))
-    .mockResolvedValueOnce({ completed: true });
-  repo.read.mockResolvedValueOnce(first).mockResolvedValueOnce(first)
-    .mockResolvedValue({ ...first, completedDays: [1], consumedDays: [1] });
+    .mockImplementationOnce(async () => {
+      repo.read.mockResolvedValue({
+        ...first,
+        completedDays: [1],
+        consumedDays: [1],
+      });
+      return { completed: true };
+    });
+  repo.read.mockResolvedValue(first);
   render(
     <CreationExplorerView
       traveler={traveler}
@@ -730,16 +739,19 @@ test('resends the same daily answer after a lost response and waits for a confir
   fireEvent.click(
     accessibleMap().getByRole('button', { name: 'Marco da luz' }),
   );
-  fireEvent.click(screen.getByLabelText('O portal do Santuário.'));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'O portal do Santuário.' }));
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
-  expect(await screen.findByText(/Não foi possível confirmar o checkpoint/)).toBeInTheDocument();
-  expect(screen.getByLabelText('O painel de recompensas.')).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
+  expect(await screen.findByText(/o servidor confirmou que esta tentativa não foi registrada/i)).toBeInTheDocument();
+  expect(screen.getByLabelText('O portal do Santuário.')).toBeEnabled();
   expect(
     screen.queryByRole('button', { name: /Prosseguir/ }),
   ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
   expect(
-    await screen.findByRole('button', { name: /Prosseguir para o Dia 2/ }),
+    await screen.findByRole('button', { name: /Próximo Dia/ }),
   ).toBeInTheDocument();
   expect(repo.submitDay).toHaveBeenCalledTimes(2);
   expect(repo.submitDay.mock.calls[1]).toEqual([traveler.id, 1, 1, 1]);
@@ -759,8 +771,10 @@ test('shows incorrect server results and locks the official evaluation without a
   );
   await screen.findByText(/Dias confirmados pelo servidor: 0 de 7/);
   fireEvent.click(accessibleMap().getByRole('button', { name: 'Marco da luz' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
   fireEvent.click(screen.getAllByRole('radio')[0]!);
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
 
   expect(await screen.findByText(/resposta foi incorreta/i)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Conferir resposta' })).not.toBeInTheDocument();
@@ -780,8 +794,10 @@ test('reconciles a duplicate attempt against the server checkpoint before showin
   );
   await screen.findByText(/Dias confirmados pelo servidor: 0 de 7/);
   fireEvent.click(accessibleMap().getByRole('button', { name: 'Marco da luz' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
   fireEvent.click(screen.getAllByRole('radio')[0]!);
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
 
   expect(await screen.findByRole('button', { name: /Prosseguir para o Dia 2/ })).toBeInTheDocument();
   expect(screen.getByText('Dia concluído e confirmado pelo servidor.')).toBeInTheDocument();
@@ -800,12 +816,16 @@ test('renders a server-side attempt lock clearly and keeps only review available
   );
   await screen.findByText(/Dias confirmados pelo servidor: 0 de 7/);
   fireEvent.click(accessibleMap().getByRole('button', { name: 'Marco da luz' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir desafio bíblico' }));
   fireEvent.click(screen.getAllByRole('radio')[1]!);
   fireEvent.click(screen.getByRole('button', { name: 'Conferir resposta' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar resposta' }));
 
   expect(await screen.findByText(/uma nova avaliação dependerá/i)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Conferir resposta' })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /Ler Gênesis/ })).toBeInTheDocument();
+  expect(
+    within(screen.getByRole('dialog')).getByRole('link', { name: /Ler Gênesis/ }),
+  ).toBeInTheDocument();
 });
 
 test('restores completed-day progression from the checkpoint after reload', async () => {
@@ -860,8 +880,9 @@ test('keeps exploration open without enabling evaluation on an old backend or a 
   fireEvent.click(await screen.findByRole('button', { name: 'Objetivos' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/servidor ainda não informa/);
   fireEvent.click(accessibleMap().getByRole('button', { name: 'Marco da luz' }));
-  expect(screen.queryByRole('button', { name: 'Conferir resposta' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Abrir desafio bíblico' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Abrir desafio bíblico' }));
   expect(await screen.findByRole('button', { name: 'Conferir resposta' })).toBeInTheDocument();
   expect(repo.submitDay).not.toHaveBeenCalled();
 });

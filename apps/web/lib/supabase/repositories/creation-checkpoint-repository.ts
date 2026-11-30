@@ -270,7 +270,7 @@ export class CreationCheckpointReadFailure extends Error {
             : status === 401 || code === 'PGRST301'
               ? 'session'
               : source instanceof TypeError ||
-                  /network|fetch|connection/.test(normalizedMessage)
+                  /network|fetch|connection|offline/.test(normalizedMessage)
                 ? 'network'
                 : /jwt|session|token/.test(normalizedMessage)
                   ? 'session'

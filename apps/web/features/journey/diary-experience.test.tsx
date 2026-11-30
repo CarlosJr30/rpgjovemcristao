@@ -35,7 +35,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
 });
-it('adds the Creation chapter to the existing diary in development only', () => {
+it('keeps the released Creation chapter visible regardless of NODE_ENV', () => {
   vi.stubEnv('NODE_ENV', 'development');
   const { rerender } = render(<DiaryScreen />);
   expect(screen.getByRole('link', { name: 'Criação' })).toHaveAttribute(
@@ -51,8 +51,8 @@ it('adds the Creation chapter to the existing diary in development only', () => 
   vi.stubEnv('NODE_ENV', 'production');
   rerender(<DiaryScreen />);
   expect(
-    screen.queryByRole('region', { name: 'Diário Bíblico da Criação' }),
-  ).not.toBeInTheDocument();
+    screen.getByRole('region', { name: 'Diário Bíblico da Criação' }),
+  ).toBeInTheDocument();
 });
 it('keeps empty records honest and uses the central reading gate', () => {
   currentTraveler.progress.gardenStep = 'reward';
