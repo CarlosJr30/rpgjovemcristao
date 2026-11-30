@@ -292,6 +292,98 @@ export class CreationCheckpointUnavailable extends CreationCheckpointReadFailure
     this.name = 'CreationCheckpointUnavailable';
   }
 }
+const isCreationCheckpointTestEnvironment = () => {
+  if (
+    process.env.NEXT_PUBLIC_SUPABASE_URL !==
+    'https://wkdvdzfkbwvhyjmamrsg.supabase.co' ||
+    typeof window === 'undefined'
+  )
+    return false;
+  const hostname = window.location.hostname;
+  return (
+    hostname === 'localhost' ||
+    hostname === '127.0.0.1' ||
+    hostname.startsWith('rpgjovemcristao-test')
+  );
+};
+
+const checkpointPayloadShape = (value: unknown) => ({
+  payloadType:
+    value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value,
+  fields:
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.keys(value as Record<string, unknown>)
+      : [],
+});
+
+const checkpointContractIssue = (value: unknown) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    return { field: 'response', reason: 'expected_object' };
+  const row = value as Record<string, unknown>;
+  if (row.version !== 1) return { field: 'version', reason: 'unsupported_version' };
+  if (row.storyId !== 'creation') return { field: 'storyId', reason: 'unexpected_story' };
+  if (!Array.isArray(row.completedDays))
+    return { field: 'completedDays', reason: 'expected_array' };
+  if (row.manifestText !== null && typeof row.manifestText !== 'string')
+    return { field: 'manifestText', reason: 'expected_string_or_null' };
+  if (typeof row.manifestText === 'string' && row.manifestText.length > 65536)
+    return { field: 'manifestText', reason: 'too_long' };
+  if (
+    row.manifestHash !== null &&
+    (typeof row.manifestHash !== 'string' || !/^[a-f0-9]{64}$/.test(row.manifestHash))
+  )
+    return { field: 'manifestHash', reason: 'invalid_sha256' };
+  if (typeof row.available !== 'boolean')
+    return { field: 'available', reason: 'expected_boolean' };
+  if (row.available && (typeof row.manifestText !== 'string' || !row.manifestHash))
+    return { field: 'manifestText', reason: 'required_when_available' };
+  const invalidDay = row.completedDays.find(
+    (day) => !Number.isInteger(day) || (day as number) < 1 || (day as number) > 7,
+  );
+  if (invalidDay !== undefined)
+    return { field: 'completedDays', reason: 'integer_out_of_range' };
+  if (row.completedDays.some((day, index) => day !== index + 1))
+    return { field: 'completedDays', reason: 'not_consecutive' };
+  if (row.consumedDays !== undefined && !Array.isArray(row.consumedDays))
+    return { field: 'consumedDays', reason: 'expected_array' };
+  if (
+    Array.isArray(row.consumedDays) &&
+    row.consumedDays.some(
+      (day) => !Number.isInteger(day) || (day as number) < 1 || (day as number) > 7,
+    )
+  )
+    return { field: 'consumedDays', reason: 'integer_out_of_range' };
+  if (
+    Array.isArray(row.consumedDays) &&
+    new Set(row.consumedDays).size !== row.consumedDays.length
+  )
+    return { field: 'consumedDays', reason: 'duplicate_values' };
+  if (
+    !Number.isInteger(row.revision) ||
+    (row.revision as number) < 1 ||
+    (row.revision as number) > Number.MAX_SAFE_INTEGER
+  )
+    return { field: 'revision', reason: 'integer_out_of_range' };
+  if (typeof row.harmonyCompleted !== 'boolean')
+    return { field: 'harmonyCompleted', reason: 'expected_boolean' };
+  if (
+    !Number.isInteger(row.quizAttempts) ||
+    (row.quizAttempts as number) < 0 ||
+    (row.quizAttempts as number) > Number.MAX_SAFE_INTEGER
+  )
+    return { field: 'quizAttempts', reason: 'integer_out_of_range' };
+  if (
+    row.bestQuizScore !== null &&
+    (!Number.isInteger(row.bestQuizScore) ||
+      (row.bestQuizScore as number) < 0 ||
+      (row.bestQuizScore as number) > 5)
+  )
+    return { field: 'bestQuizScore', reason: 'integer_out_of_range' };
+  if (typeof row.videoCompleted !== 'boolean')
+    return { field: 'videoCompleted', reason: 'expected_boolean' };
+  return null;
+};
+
 export class CreationAttemptLimitReached extends Error {}
 
 export const createCreationCheckpointRepository = (
@@ -302,6 +394,13 @@ export const createCreationCheckpointRepository = (
     args: Parameters<CreationCheckpointRpc>[1],
   ) => {
     const result = await rpc(functionName, args);
+    if (functionName === 'read_creation_checkpoints' && isCreationCheckpointTestEnvironment())
+      console.info('[creation-checkpoints:test]', {
+        rpcSucceeded: result.error === null,
+        ...checkpointPayloadShape(result.data),
+        ...(typeof result.status === 'number' ? { httpStatus: result.status } : {}),
+        ...(result.error?.code ? { errorCode: result.error.code } : {}),
+      });
     if (
       functionName === 'read_creation_checkpoints' &&
       result.error?.code === 'PGRST202'
@@ -324,13 +423,36 @@ export const createCreationCheckpointRepository = (
 
   return {
     async read(travelerId: string): Promise<CreationCheckpointSnapshot> {
+      let received: unknown;
+      let hasReceived = false;
       try {
-        return parseSnapshot(
-          await invoke('read_creation_checkpoints', {
-            p_traveler_id: travelerId,
-          }),
-        );
+        received = await invoke('read_creation_checkpoints', {
+          p_traveler_id: travelerId,
+        });
+        hasReceived = true;
+        return parseSnapshot(received);
       } catch (error) {
+        if (isCreationCheckpointTestEnvironment()) {
+          if (hasReceived) {
+            console.warn('[creation-checkpoints:test] contract validation failed', {
+              ...checkpointPayloadShape(received),
+              validation:
+                checkpointContractIssue(received) ?? {
+                  field: 'response',
+                  reason: 'unexpected_validation_error',
+                },
+            });
+          } else {
+            const failure =
+              error instanceof CreationCheckpointReadFailure ? error : undefined;
+            console.warn('[creation-checkpoints:test] RPC failed before payload', {
+              rpcSucceeded: false,
+              ...(failure ? { failureKind: failure.kind } : {}),
+              ...(failure?.status ? { httpStatus: failure.status } : {}),
+              ...(failure?.code ? { errorCode: failure.code } : {}),
+            });
+          }
+        }
         if (error instanceof CreationCheckpointReadFailure) throw error;
         throw new CreationCheckpointReadFailure(error);
       }

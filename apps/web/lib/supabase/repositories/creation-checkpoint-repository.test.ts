@@ -42,6 +42,51 @@ describe('STORY-007 checkpoint adapter', () => {
     });
   });
 
+  test('reports safe TEST-only payload shape and exact checkpoint contract field', async () => {
+    vi.stubEnv(
+      'NEXT_PUBLIC_SUPABASE_URL',
+      'https://wkdvdzfkbwvhyjmamrsg.supabase.co',
+    );
+    vi.stubGlobal('window', { location: { hostname: 'localhost' } });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const secretManifestText = 'manifest-content-must-not-be-logged';
+    const rpc = vi.fn().mockResolvedValue({
+      data: { ...snapshot, manifestText: secretManifestText, consumedDays: null },
+      error: null,
+      status: 200,
+    });
+
+    try {
+      await expect(
+        createCreationCheckpointRepository(rpc).read('traveler-a'),
+      ).rejects.toThrow();
+      expect(info).toHaveBeenCalledWith(
+        '[creation-checkpoints:test]',
+        expect.objectContaining({
+          rpcSucceeded: true,
+          payloadType: 'object',
+          httpStatus: 200,
+          fields: expect.arrayContaining(['version', 'consumedDays']),
+        }),
+      );
+      expect(warn).toHaveBeenCalledWith(
+        '[creation-checkpoints:test] contract validation failed',
+        expect.objectContaining({
+          validation: { field: 'consumedDays', reason: 'expected_array' },
+        }),
+      );
+      expect(JSON.stringify([...info.mock.calls, ...warn.mock.calls])).not.toContain(
+        secretManifestText,
+      );
+    } finally {
+      info.mockRestore();
+      warn.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   test('retains safe HTTP and authorization diagnostics from the checkpoint RPC', async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: null,
