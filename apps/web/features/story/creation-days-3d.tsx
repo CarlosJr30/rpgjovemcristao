@@ -5,6 +5,8 @@ import * as T from 'three';
 import type { Appearance, AvatarConfig } from '../journey/domain/traveler';
 import type { CreationMarker } from './creation-days';
 import { CREATION_DAY_SCENES, buildCreationDaysWorld, walkCreationWorld } from './creation-days-world';
+import { CreationCamera } from './creation-camera';
+import { CreationMovementController } from './creation-movement';
 import css from './creation-days-3d.module.css';
 
 const beats: Record<number, readonly [string, string, string]> = {
@@ -30,7 +32,7 @@ const directions = [
   { key: 'arrowdown', symbol: '↓', label: 'Recuar' },
   { key: 'arrowright', symbol: '→', label: 'Mover à direita' },
 ] as const;
-const movement = new Set(['w', 'a', 's', 'd', ...directions.map(({ key }) => key)]);
+const movement = new Set(['w', 'a', 's', 'd', 'shift', ...directions.map(({ key }) => key)]);
 
 export default function CreationDays3D({
   dayNumber, title, reference, markers, appearance, identity, completedMarkers,
@@ -51,6 +53,7 @@ export default function CreationDays3D({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
+  const stopCameraOrbit = useRef<() => void>(() => {});
   const keys = useRef(new Set<string>());
   const touches = useRef(new Map<number, string>());
   const cinematic = useRef<{ id: string; started: number } | null>(null);
@@ -66,6 +69,7 @@ export default function CreationDays3D({
 
   const beginCinematic = useCallback((markerId: string) => {
     if (completedMarkers.includes(markerId) || cinematic.current) return;
+    stopCameraOrbit.current();
     cinematic.current = { id: markerId, started: performance.now() };
     setCaption(0);
     setRetrospectiveStep(0);
@@ -92,16 +96,21 @@ export default function CreationDays3D({
     const camera = new T.PerspectiveCamera(47, 1, 0.1, 140);
     camera.position.set(0.4, 3.05, world.avatar.position.z + (compact ? 5.8 : 5.3));
     const target = new T.Vector3(0, 1.2, world.avatar.position.z - 3.2);
+    const thirdPersonCamera = new CreationCamera(camera, [], compact ? 5.8 : 5.3, target);
+    const movementControl = new CreationMovementController();
     const desired = new T.Vector3();
     const look = new T.Vector3();
     const cinematicShot = new T.CubicBezierCurve3(
       new T.Vector3(0.1, 7.5, -5), new T.Vector3(-8, 10, -16),
       new T.Vector3(8, 8.5, -23), new T.Vector3(0, 6.2, -12),
     );
-    let visible = false; let lastFrame = 0; let time = 0; let stride = 0; let walkBlend = 0;
+    let visible = false; let lastFrame = 0; let time = 0; let stride = 0; let walkBlend = 0; let runBlend = 0;
     let pixelScale = 1; let frameAverage = 16; let slowFor = 0;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let priorNear = '';
+    let dragPointer: number | null = null;
+    let previousPointerX = 0;
+    let previousPointerY = 0;
     const fit = () => {
       const { clientWidth: width, clientHeight: height } = container;
       visible = width > 0 && height > 0;
@@ -117,8 +126,47 @@ export default function CreationDays3D({
     resize.observe(container);
     const lost = (event: Event) => { event.preventDefault(); renderer.setAnimationLoop(null); unavailable(); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.style.userSelect = 'none';
+    renderer.domElement.style.cursor = 'grab';
+    const endCameraDrag = (event?: PointerEvent) => {
+      if (event && dragPointer !== event.pointerId) return;
+      const activePointer = dragPointer;
+      dragPointer = null;
+      viewport.current?.removeAttribute('data-orbiting');
+      if (activePointer !== null && renderer.domElement.hasPointerCapture(activePointer)) {
+        renderer.domElement.releasePointerCapture(activePointer);
+      }
+    };
+    stopCameraOrbit.current = endCameraDrag;
+    const beginCameraDrag = (event: PointerEvent) => {
+      if (cinematic.current || event.target !== renderer.domElement || event.button !== 0) return;
+      const bounds = renderer.domElement.getBoundingClientRect();
+      if (event.pointerType === 'touch' && event.clientX < bounds.left + bounds.width * 0.48) return;
+      dragPointer = event.pointerId;
+      previousPointerX = event.clientX;
+      previousPointerY = event.clientY;
+      renderer.domElement.setPointerCapture(event.pointerId);
+      viewport.current?.setAttribute('data-orbiting', 'true');
+      event.preventDefault();
+    };
+    const moveCameraDrag = (event: PointerEvent) => {
+      if (cinematic.current || dragPointer !== event.pointerId) return;
+      thirdPersonCamera.orbit(event.clientX - previousPointerX, event.clientY - previousPointerY);
+      previousPointerX = event.clientX;
+      previousPointerY = event.clientY;
+      event.preventDefault();
+    };
+    const clearCameraDrag = () => endCameraDrag();
+    renderer.domElement.addEventListener('pointerdown', beginCameraDrag);
+    renderer.domElement.addEventListener('pointermove', moveCameraDrag);
+    renderer.domElement.addEventListener('pointerup', endCameraDrag);
+    renderer.domElement.addEventListener('pointercancel', endCameraDrag);
+    renderer.domElement.addEventListener('lostpointercapture', endCameraDrag);
     window.addEventListener('blur', clearInput);
+    window.addEventListener('blur', clearCameraDrag);
     document.addEventListener('visibilitychange', clearInput);
+    document.addEventListener('visibilitychange', clearCameraDrag);
     renderer.setAnimationLoop((now) => {
       if (!visible || document.hidden) { lastFrame = 0; return; }
       const frameDuration = lastFrame ? now - lastFrame : 16;
@@ -139,19 +187,30 @@ export default function CreationDays3D({
       const dz = Number(down('s') || down('arrowdown')) - Number(down('w') || down('arrowup'));
       const isCinematic = cinematic.current;
       const actor = world.avatar.position;
-      const walking = (!isCinematic || dayNumber === 7) && (dx !== 0 || dz !== 0);
+      const sprinting = down('shift') && (dx !== 0 || dz !== 0) && !isCinematic;
+      const movementState = movementControl.update(
+        dx,
+        dz,
+        sprinting,
+        Boolean(isCinematic && dayNumber !== 7),
+        !isCinematic || dayNumber === 7,
+        dt,
+      );
+      const walking = movementState.mode === 'walk' || movementState.mode === 'run';
+      runBlend = T.MathUtils.damp(runBlend, movementState.mode === 'run' ? 1 : 0, 8, dt);
       if (walking) {
-        const next = walkCreationWorld(actor.x, actor.z, dx, dz, dt);
+        const next = walkCreationWorld(actor.x, actor.z, dx, dz, dt, sprinting ? movementState.speedMultiplier : 1);
         actor.set(next.x, 0, next.z);
         const facing = Math.atan2(-dx, -dz);
         const angle = facing - world.avatar.rotation.y;
         world.avatar.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-dt * 12));
       }
       walkBlend = T.MathUtils.damp(walkBlend, walking ? 1 : 0, 8, dt);
-      stride += dt * (7 + walkBlend * 4);
+      stride += dt * (7 + walkBlend * 4 + runBlend * 3.2);
       world.legs.forEach((leg, index) => { leg.rotation.x = Math.sin(stride + index * Math.PI) * walkBlend * 0.5; world.arms[index]!.rotation.x = -Math.sin(stride + index * Math.PI) * walkBlend * 0.34; });
       world.torso.position.y = Math.abs(Math.sin(stride)) * walkBlend * 0.045 + Math.sin(time * 2.7) * (1 - walkBlend) * 0.016;
-      world.cloak.rotation.x = 0.14 + walkBlend * (0.12 + Math.sin(stride) * 0.04);
+      world.torso.rotation.x = -runBlend * 0.07;
+      world.cloak.rotation.x = 0.14 + walkBlend * (0.12 + Math.sin(stride) * 0.04) + runBlend * Math.sin(stride * 0.55) * 0.035;
       let closest = '';
       let closestDistance = 2.45;
       for (const marker of world.markerGroups) {
@@ -202,19 +261,32 @@ export default function CreationDays3D({
           complete(isCinematic.id);
         }
       }
-      const followingAvatar = !isCinematic || dayNumber === 7;
-      target.lerp(look, 1 - Math.exp(-dt * (followingAvatar ? 6 : 2.1)));
-      camera.position.lerp(desired, 1 - Math.exp(-dt * (followingAvatar ? 4.2 : 2.7)));
-      camera.lookAt(target);
+      if (isCinematic) {
+        const followingAvatar = dayNumber === 7;
+        target.lerp(look, 1 - Math.exp(-dt * (followingAvatar ? 6 : 2.1)));
+        camera.position.lerp(desired, 1 - Math.exp(-dt * (followingAvatar ? 4.2 : 2.7)));
+        camera.lookAt(target);
+      } else {
+        thirdPersonCamera.follow(actor, dt);
+      }
       renderer.render(world.scene, camera);
       if (!container.dataset.ready) container.dataset.ready = 'true';
     });
     viewport.current?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener('blur', clearInput);
+      window.removeEventListener('blur', clearCameraDrag);
       document.removeEventListener('visibilitychange', clearInput);
+      document.removeEventListener('visibilitychange', clearCameraDrag);
       resize.disconnect(); renderer.setAnimationLoop(null);
       renderer.domElement.removeEventListener('webglcontextlost', lost);
+      renderer.domElement.removeEventListener('pointerdown', beginCameraDrag);
+      renderer.domElement.removeEventListener('pointermove', moveCameraDrag);
+      renderer.domElement.removeEventListener('pointerup', endCameraDrag);
+      renderer.domElement.removeEventListener('pointercancel', endCameraDrag);
+      renderer.domElement.removeEventListener('lostpointercapture', endCameraDrag);
+      endCameraDrag();
+      stopCameraOrbit.current = () => {};
       world.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
       delete container.dataset.ready;
     };
@@ -240,6 +312,10 @@ export default function CreationDays3D({
         if (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
         if (event.altKey || event.metaKey || event.ctrlKey) return;
+        if (cinematic.current && dayNumber !== 7) {
+          if (movement.has(key) || key === 'e' || key === 'enter') event.preventDefault();
+          return;
+        }
         if (movement.has(key)) { event.preventDefault(); keys.current.add(key); }
         else if ((key === 'e' || key === 'enter') && !event.repeat && nearMarker && !cinematic.current) { event.preventDefault(); beginCinematic(nearMarker); }
       }}
@@ -254,7 +330,7 @@ export default function CreationDays3D({
           ? `Ponto de observação percebido nesta sessão: ${markers.find(({ id }) => id === nearMarker)?.label}. E — Interagir.`
           : `${markers.find(({ id }) => id === nearMarker)?.label} ao alcance · E — Interagir.` : `Explore e encontre ${markers.length > 1 ? 'os marcos' : 'o marco'} da cena.`}
       </p>
-      <span id={`creation-day-${dayNumber}-controls`} hidden>Use WASD, as setas ou os controles de toque. Pressione E ao alcançar um marco. Sequência baseada em {reference}; representação artística sem retratar Deus.</span>
+      <span id={`creation-day-${dayNumber}-controls`} hidden>Use WASD, as setas ou os controles de toque. Mantenha Shift pressionado enquanto se move para correr. Arraste o mouse para olhar ao redor. Pressione E ao alcançar um marco. Sequência baseada em {reference}; representação artística sem retratar Deus.</span>
       {activeMarker && (
         <div className={css.cinematic} data-contemplative={dayNumber === 7}>
           <small>{CREATION_DAY_SCENES[dayNumber].source}</small>

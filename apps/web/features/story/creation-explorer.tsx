@@ -990,7 +990,7 @@ export function CreationExplorerView({
                   }
                 }}
               />
-              <p className={css.controls}>WASD/setas movem · Shift corre · E interage (RUN no toque)</p>
+              <p className={css.controls}>WASD para mover · Shift para correr · Arraste o mouse para olhar · E para interagir</p>
             </>
           ) : daysTwoToSeven3D ? (
             <>
@@ -1019,7 +1019,7 @@ export function CreationExplorerView({
                   }
                 }}
               />
-              <p className={css.controls}>WASD ou setas para mover · E para interagir</p>
+              <p className={css.controls}>WASD para mover · Shift para correr · Arraste o mouse para olhar · E para interagir</p>
             </>
           ) : <>
           <div

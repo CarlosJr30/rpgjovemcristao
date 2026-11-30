@@ -433,7 +433,14 @@ export function buildCreationDaysWorld(
   };
 }
 
-export function walkCreationWorld(x: number, z: number, dx: number, dz: number, dt: number) {
-  const point = walkDayOne(x, z, dx, dz, dt);
+export function walkCreationWorld(
+  x: number,
+  z: number,
+  dx: number,
+  dz: number,
+  dt: number,
+  speedMultiplier = 1,
+) {
+  const point = walkDayOne(x, z, dx, dz, dt, speedMultiplier);
   return { x: T.MathUtils.clamp(point.x, -3.8, 3.8), z: T.MathUtils.clamp(point.z, -16, 9) };
 }

@@ -55,6 +55,7 @@ export default function CreationDayOne({
   const clearInput = useCallback(() => {
     clearMovementInput();
     interactionHeld.current = false;
+    setMobileRunning(false);
   }, [clearMovementInput]);
   const beginObservation = () => {
     if (completed || !startPresentation.current?.(narrationEnabled, narrationVolume)) return false;
@@ -173,7 +174,7 @@ export default function CreationDayOne({
       if (dragPointer !== null && renderer.domElement.hasPointerCapture(dragPointer))
         renderer.domElement.releasePointerCapture(dragPointer);
       dragPointer = null;
-      container.removeAttribute('data-orbiting');
+      viewport.current?.removeAttribute('data-orbiting');
     };
     const beginCameraDrag = (event: PointerEvent) => {
       if (cinematic.active || event.target !== renderer.domElement || event.button !== 0) return;
@@ -183,7 +184,7 @@ export default function CreationDayOne({
       previousPointerX = event.clientX;
       previousPointerY = event.clientY;
       renderer.domElement.setPointerCapture(event.pointerId);
-      container.dataset.orbiting = 'true';
+      viewport.current?.setAttribute('data-orbiting', 'true');
       event.preventDefault();
     };
     const moveCameraDrag = (event: PointerEvent) => {
@@ -284,6 +285,7 @@ export default function CreationDayOne({
       const down = (key: string) => keys.current.has(key) || held.includes(key);
       const dx = Number(down('d') || down('arrowright')) - Number(down('a') || down('arrowleft'));
       const dz = Number(down('s') || down('arrowdown')) - Number(down('w') || down('arrowup'));
+      const sprinting = (down('shift') || mobileRunning) && (dx !== 0 || dz !== 0) && !presenting;
       const movementState = movementControl.update(
         dx,
         dz,
@@ -301,7 +303,7 @@ export default function CreationDayOne({
           dx,
           dz,
           dt,
-          movementState.speedMultiplier,
+          sprinting ? movementState.speedMultiplier : 1,
         );
         actor.set(next.x, 0, next.z);
         const facing = Math.atan2(-dx, -dz);
@@ -477,7 +479,7 @@ export default function CreationDayOne({
         <small>Gênesis 1:3–5 · Representação artística</small>
         <h2>Dia 1 — Luz e trevas</h2>
       </header>
-      <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Shift ou o botão RUN acelera. Pressione E ao alcançar o marco.</span>
+      <span id="creation-3d-controls" hidden>Use WASD, setas ou os controles de toque. Mantenha Shift pressionado enquanto se move para correr; no celular, o botão RUN alterna a corrida. Arraste o mouse para olhar ao redor. Pressione E ao alcançar o marco.</span>
       {presenting ? (
         <div className={css.cinematicFooter}>
           {captionsVisible && cinematicState !== 'restoring' && (
