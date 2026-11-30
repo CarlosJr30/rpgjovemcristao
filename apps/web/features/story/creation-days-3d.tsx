@@ -66,6 +66,11 @@ export default function CreationDays3D({
   const [caption, setCaption] = useState(0);
   const [retrospectiveStep, setRetrospectiveStep] = useState(0);
   const clearInput = () => { keys.current.clear(); touches.current.clear(); };
+  const restoreExplorationFocus = () => {
+    if (document.activeElement === document.body || viewport.current?.contains(document.activeElement)) {
+      viewport.current?.focus({ preventScroll: true });
+    }
+  };
 
   const beginCinematic = useCallback((markerId: string) => {
     if (completedMarkers.includes(markerId) || cinematic.current) return;
@@ -124,7 +129,15 @@ export default function CreationDays3D({
     };
     const resize = new ResizeObserver(fit);
     resize.observe(container);
-    const lost = (event: Event) => { event.preventDefault(); renderer.setAnimationLoop(null); unavailable(); };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      renderer.setAnimationLoop(null);
+      cinematic.current = null;
+      clearInput();
+      setActiveMarker(undefined);
+      viewport.current?.focus({ preventScroll: true });
+      unavailable();
+    };
     renderer.domElement.addEventListener('webglcontextlost', lost);
     renderer.domElement.style.touchAction = 'none';
     renderer.domElement.style.userSelect = 'none';
@@ -257,8 +270,12 @@ export default function CreationDays3D({
         }
         if (elapsedCinematic >= cinematicDuration) {
           cinematic.current = null;
+          clearInput();
           setActiveMarker(undefined);
           complete(isCinematic.id);
+          if (document.activeElement === document.body || viewport.current?.contains(document.activeElement)) {
+            viewport.current?.focus({ preventScroll: true });
+          }
         }
       }
       if (isCinematic) {
@@ -274,6 +291,7 @@ export default function CreationDays3D({
     });
     viewport.current?.focus({ preventScroll: true });
     return () => {
+      clearInput();
       window.removeEventListener('blur', clearInput);
       window.removeEventListener('blur', clearCameraDrag);
       document.removeEventListener('visibilitychange', clearInput);
@@ -300,8 +318,18 @@ export default function CreationDays3D({
     const current = cinematic.current;
     if (!current) return;
     cinematic.current = null;
+    clearInput();
     setActiveMarker(undefined);
     onCompleteMarker(current.id);
+    restoreExplorationFocus();
+  };
+
+  const cancelCinematic = () => {
+    if (!cinematic.current) return;
+    cinematic.current = null;
+    clearInput();
+    setActiveMarker(undefined);
+    restoreExplorationFocus();
   };
 
   return (
@@ -309,6 +337,12 @@ export default function CreationDays3D({
       aria-label={`Exploração 3D do Dia ${dayNumber}`} aria-describedby={`creation-day-${dayNumber}-controls`}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) clearInput(); }}
       onKeyDown={(event) => {
+        if (event.key === 'Escape' && cinematic.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelCinematic();
+          return;
+        }
         if (event.target instanceof HTMLElement && event.target.closest('button, input, select, textarea, [contenteditable="true"]')) return;
         const key = event.key.toLowerCase();
         if (event.altKey || event.metaKey || event.ctrlKey) return;
@@ -344,9 +378,12 @@ export default function CreationDays3D({
               ))}
             </ol>
           )}
-          <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
-            {caption < 2 ? 'Continuar sequência' : [2, 3, 4, 5, 6, 7].includes(dayNumber) ? 'Voltar à exploração' : 'Ir para a pergunta'}
-          </button>
+          <div className={css.cinematicActions}>
+            <button type="button" onClick={() => caption < 2 ? setCaption((value) => value + 1) : finishCinematic()}>
+              {caption < 2 ? 'Continuar sequência' : 'Voltar à exploração'}
+            </button>
+            <button type="button" onClick={cancelCinematic}>Pular observação</button>
+          </div>
         </div>
       )}
       {(!activeMarker || dayNumber === 7) && (

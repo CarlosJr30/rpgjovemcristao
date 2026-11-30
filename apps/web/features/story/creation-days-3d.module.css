@@ -37,6 +37,8 @@
 .scene .interact { position: absolute; right: .8rem; bottom: .8rem; min-height: 3.15rem; padding: .4rem .8rem; border-color: #f0d184; background: #f1d996; color: #29200f; font-weight: 750; box-shadow: 0 3px 14px #080e20aa; }
 .cinematic { left: 50%; bottom: 1rem; width: min(38rem, calc(100% - 1.25rem)); transform: translateX(-50%); padding: .8rem 1rem; text-align: center; }
 .cinematic p { margin: .3rem 0 .7rem; font-size: clamp(1rem, 2.5vw, 1.2rem); line-height: 1.45; }
+.cinematicActions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.cinematicActions button { padding: .35rem .75rem; }
 .cinematic[data-contemplative='true'] { top: .8rem; bottom: auto; width: min(46rem, calc(100% - 1.25rem)); }
 .retrospective { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .35rem; margin: .65rem 0 .8rem; padding: 0; list-style: none; }
 .retrospective li { display: grid; align-content: center; justify-items: center; gap: .2rem; min-height: 3.15rem; padding: .25rem; border: 1px solid #ffffff2b; border-radius: .5rem; color: #d5d7d1; background: #18293a; opacity: .58; }
