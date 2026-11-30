@@ -8,10 +8,11 @@ import { listTravelersForCurrentSession } from '../../lib/supabase/online-sync';
 import { AvatarRuntime } from '../journey/components/avatar-runtime';
 import { Landscape } from '../journey/components/landscape';
 import original from '../journey/journey.module.css';
+import { HomeEntry } from './home-entry';
 import { ReleasedSanctuary } from './sanctuary';
 import { ReleaseShell } from './shell';
 import css from './release.module.css';
-export function ReleaseHome() {
+export function ReleaseHome({ entry = false }: { entry?: boolean }) {
   const auth = useAuth(),
     state = useJourney(),
     router = useRouter();
@@ -27,6 +28,9 @@ export function ReleaseHome() {
     )
       router.replace('/journey/create');
   }, [auth.status, state.status, saved.length, router]);
+  if (entry && auth.status === 'signedOut' && state.status !== 'loading')
+    return <HomeEntry />;
+
   return (
     <ReleaseShell>
       {auth.status === 'loading' || state.status === 'loading' ? (

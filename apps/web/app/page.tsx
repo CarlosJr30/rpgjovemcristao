@@ -1,4 +1,4 @@
 import { ReleaseHome } from '../features/release-ebd/home';
 export default function HomePage() {
-  return <ReleaseHome />;
+  return <ReleaseHome entry />;
 }

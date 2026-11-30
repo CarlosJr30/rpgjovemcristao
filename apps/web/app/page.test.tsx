@@ -15,7 +15,7 @@ vi.mock('../features/journey/state/use-journey', () => ({
   useJourney: () => ({ status: 'logged-out' }),
 }));
 afterEach(cleanup);
-test('restaura a entrada original e exige a autenticação atual para começar', async () => {
+test('mostra a entrada oficial com os dois caminhos de autenticação', () => {
   render(<HomePage />);
   expect(
     screen.getByRole('heading', {
@@ -23,10 +23,15 @@ test('restaura a entrada original e exige a autenticação atual para começar',
       name: 'RPG Jovem Cristão',
     }),
   ).toBeVisible();
-  for (const link of screen.getAllByRole('link', {
-    name: 'Entrar ou criar conta',
-  }))
-    expect(link).toHaveAttribute('href', '/auth');
+  expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute(
+    'href',
+    '/auth?mode=register',
+  );
+  expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute(
+    'href',
+    '/auth',
+  );
+  expect(screen.getAllByRole('link')).toHaveLength(2);
   expect(
     screen.queryByRole('button', { name: 'Criar Viajante' }),
   ).not.toBeInTheDocument();

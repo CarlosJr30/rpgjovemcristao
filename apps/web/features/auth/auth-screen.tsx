@@ -21,10 +21,16 @@ import {
 
 type Mode = 'signIn' | 'signUp';
 
-export function AuthScreen({ inviteToken }: { inviteToken?: string }) {
+export function AuthScreen({
+  inviteToken,
+  initialMode = 'signIn',
+}: {
+  inviteToken?: string;
+  initialMode?: Mode;
+}) {
   const auth = useAuth();
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>('signIn');
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

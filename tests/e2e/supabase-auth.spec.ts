@@ -2,14 +2,20 @@ import { expect, test } from '@playwright/test';
 
 test('entrada oferece somente login/cadastro em desktop e celular', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Entrar ou criar conta' }).first().click();
+  const entry = page.getByRole('navigation', { name: 'Acesso ao RPG' });
+  await expect(entry.getByRole('link')).toHaveCount(2);
+  await entry.getByRole('link', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /somente neste navegador|localmente/i })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Criar conta', exact: true }).click();
+  await page.goto('/');
+  await entry.getByRole('link', { name: 'Criar Conta', exact: true }).click();
+  await expect(page).toHaveURL(/\/auth\?mode=register$/);
   await expect(page.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
   await expect(page.getByLabel('Senha')).toHaveAttribute('autocomplete', 'new-password');
   await expect(page.getByRole('button', { name: /somente neste navegador/i })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Já tenho conta' }).click();
+  await expect(page.getByRole('heading', { name: 'Entrar', exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('account-only-entry.png'), fullPage: true });
 });
 
