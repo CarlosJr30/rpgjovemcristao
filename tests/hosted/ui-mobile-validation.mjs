@@ -267,7 +267,7 @@ try {
       ).toBeVisible();
       check('current logout works', true);
       await page
-        .getByRole('button', { name: 'Criar conta', exact: true })
+        .getByRole('link', { name: 'Criar Conta', exact: true })
         .click();
       await expect(
         page.getByRole('heading', { name: 'Criar conta', exact: true }),
