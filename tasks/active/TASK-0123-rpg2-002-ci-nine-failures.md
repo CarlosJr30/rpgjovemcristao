@@ -3,7 +3,7 @@ ID: TASK-0123
 TITLE: Diagnose and correct nine pre-existing CI failures; publish approved RPG2-002 home to TEST
 OBJECTIVE: Compare the affected tests at the preserved baseline and current branch, correct verified root causes without weakening coverage, pass local/remote gates, and publish the existing approved home only to the TEST Preview project.
 PRIORITY: P1 High
-STATUS: VALIDATING
+STATUS: BLOCKED
 SCOPE: Three affected test files and directly implicated implementation/configuration only; isolated baseline validation; required CI and TEST Preview deployment/smoke checks; this task contract and state memory.
 OUT_OF_SCOPE: Home UI/assets; economy; auth behavior; unrelated runtime; Supabase changes, SQL, migrations; main, backup refs, production, RPG2-003, merge, force push.
 DEPENDENCIES: None
@@ -31,4 +31,6 @@ SELF VALIDATE / CURRENT RESULTS (2026-11-30):
 - Checkpoint malformed-response failure expected internal parser text, while adapter intentionally emits safe `CreationCheckpointReadFailure`; assertions now verify safe error kind/message. Added PostgreSQL `42501` to the permission mock to match the actual SQLSTATE contract. Added an `offline` error-classification assertion and included `offline` in the network classifier.
 - Three affected files: PASS, 57/57 (final focused run). Full suite: PASS, 1305/1305 executed; 74 existing skips. `npm run lint`, `npm run typecheck`, `npm run build`, `node --test scripts/ci/*.test.mjs` passed. Full unit suite used `--maxWorkers=4` because default on this host spawned 195 workers and timed out one unrelated 5-second test; first uncapped run was 1304 passed / 1 timeout.
 - `node scripts/ci/demo-isolation.mjs`: `eligible=false` as configured; no deployment eligibility from this local-only result.
-- Vercel TEST project confirmed. No deployment for SHA `7dc800e…` exists. Vercel env inventory has no Preview vars assigned to `codex/rpg2-002-home-entry`; only older branch-scoped entries are listed, and no connector is attached. Awaiting explicit direction before adding branch-specific TEST config. No deployment or remote Supabase call made.
+- Vercel TEST project confirmed. User authorized copying three encrypted Preview variables from the TEST branch `codex/gameplay-001-immersive-creation`; all three were added to `codex/rpg2-002-home-entry`, Preview only. The URL was checked against Supabase TEST project `wkdvdzfkbwvhyjmamrsg`; values were not printed. No deployment exists for SHA `a3bc513…`.
+- BLOCKED: required RSC job `Reprodução e contraste RSC isolados` failed on the same assertion for the baseline `379fc485`, prior branch SHA `7dc800ec` and corrected SHA `a3bc513`. The affected viewport suite reports missing region `Objetivos e requisitos` (desktop, mobile, small mobile and landscape). This is outside the nine affected tests and no related runtime/UI/test files were changed. User's publication gate requires every mandatory check to pass, so no Preview deployment was created.
+- Production and Supabase were not modified; the existing Vercel deployment remains intact. Deployment smoke tests were not run because the required CI gate failed.

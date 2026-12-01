@@ -7,12 +7,14 @@ Estado registrado em 2026-12-01. Repositório `CarlosJr30/rpgjovemcristao`; bran
 No PowerShell do novo computador:
 
 ```powershell
-git clone --branch codex/rpg2-004-official-travelers --single-branch https://github.com/CarlosJr30/rpgjovemcristao.git
-Set-Location .\rpgjovemcristao
+git clone https://github.com/CarlosJr30/rpgjovemcristao.git D:\Projetos\RPG_JOVEM_CRISTAO
+git -C D:\Projetos\RPG_JOVEM_CRISTAO fetch --all --tags
+git -C D:\Projetos\RPG_JOVEM_CRISTAO switch --create codex/rpg2-004-official-travelers --track origin/codex/rpg2-004-official-travelers
+Set-Location D:\Projetos\RPG_JOVEM_CRISTAO
 code .
 ```
 
-Se o `code` não estiver no PATH, abra o VS Code e use **File → Open Folder**. Confirme `git status --short --branch` antes de trabalhar. Não faça checkout forçado nem descarte alterações locais.
+Se o `code` não estiver no PATH, abra o VS Code e use **File → Open Folder**. Confirme `git status --short --branch` antes de trabalhar. Não faça checkout forçado nem descarte alterações locais. O clone completo busca todas as branches remotas; o bundle complementar preserva também branches/commits locais dos outros workspaces que ainda não chegaram ao GitHub.
 
 ## Pré-requisitos do projeto web
 
@@ -62,11 +64,13 @@ Referências oficiais:
 
 A referência aprovada combinada está em `dev-assets/rpg2-004/references/Prancha dos persoganes oficiais.png` (nome preservado da origem). SHA-256: `1B057C23EB0437BFD4F0B14D263FC1E243EE8A61F1D54B64FDDE711E6A1C353E`. Ela contém as vistas frontais, perfil, costas e 3/4 dos dois viajantes. Não editar ou substituir a prancha.
 
+Para continuidade RPG2-002, também estão preservados em `dev-assets/rpg2-004/references/rpg2-002-home/` o pacote ASSET-007 aprovado e a captura da tela inicial. Os hashes constam no `README.md` do diretório. A atualização de TASK-0123 e o registro concluído TASK-0124 acompanham a documentação RPG2-002.
+
 Guardar fontes, renders, `.blend`, `.glb` e evidências em `dev-assets/rpg2-004/`. Manter o ambiente Python fora do Git (o diretório `.venv` é ignorado). Nunca incluir credenciais, tokens HF, `.env*` privados, bibliotecas de modelos, caches ou dados de conta no commit.
 
 ## Variáveis de ambiente
 
-Os valores são específicos de cada ambiente e não fazem parte deste handoff. Consulte os exemplos vazios versionados antes de configurar valores localmente.
+Os valores são específicos de cada ambiente e não fazem parte deste handoff. Consulte os exemplos vazios versionados antes de configurar valores localmente. Configurações privadas locais foram copiadas para uma pasta separada, fora deste repositório e do pacote público; transfira-as manualmente por meio privado e valide o ambiente antes de usar.
 
 - `NEXT_PUBLIC_SUPABASE_URL` — URL do Supabase do ambiente escolhido.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — chave publicável correspondente.
