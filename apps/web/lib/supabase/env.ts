@@ -52,5 +52,7 @@ export const validateSupabasePublicEnv = ({
 export const getSupabasePublicConfig = (): SupabasePublicConfig =>
   validateSupabasePublicEnv({
     url: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    publishableKey:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });

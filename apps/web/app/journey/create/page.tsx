@@ -1,9 +1,12 @@
 import { CreateScreen } from '../../../features/journey/screens/create';
 import { ReleaseAccess } from '../../../features/release-ebd/shell';
-export default function Page() {
+import { isTravelerIdentity } from '../../../features/journey/data/traveler-visuals';
+export default async function Page({ searchParams }: { searchParams: Promise<{ gender?: string | string[] }> }) {
+  const params = await searchParams;
+  const selectedGender = typeof params.gender === 'string' && isTravelerIdentity(params.gender) ? params.gender : null;
   return (
     <ReleaseAccess>
-      <CreateScreen />
+      <CreateScreen selectedGender={selectedGender} />
     </ReleaseAccess>
   );
 }

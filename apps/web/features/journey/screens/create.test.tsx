@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mocks.push }),
+  useRouter: () => ({ push: mocks.push, replace: mocks.push }),
   usePathname: () => '/journey/create',
 }));
 vi.mock('next/link', () => ({
@@ -43,7 +43,11 @@ vi.mock('@rpg/ui', () => ({
     <button {...props} />
   ),
 }));
-vi.mock('../components/avatar', () => ({ Avatar: () => <div /> }));
+vi.mock('../components/official-traveler-portrait', () => ({
+  OfficialTravelerPortrait: ({ identity }: { identity: string }) => (
+    <img alt="Official traveler" data-identity={identity} />
+  ),
+}));
 vi.mock('../components/shell', () => ({
   Shell: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
@@ -67,6 +71,7 @@ const signedIn = {
 };
 
 beforeEach(() => {
+  window.sessionStorage.setItem('rpg-jovem-cristao:traveler-selection:v1', 'male');
   vi.clearAllMocks();
   mocks.journey.current = { status: 'empty' };
   mocks.auth.current = {
@@ -82,14 +87,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('CreateScreen auth guard', () => {
-  test('starts with a ready hero, optional customization and opens the first mission after saving', async () => {
+  test('uses the official female portrait and saves the chosen identity', async () => {
+    window.sessionStorage.setItem('rpg-jovem-cristao:traveler-selection:v1', 'female');
     mocks.auth.current = {
       ...signedIn,
       user: { id: userId, user_metadata: { display_name: 'Ana' } },
     };
-    render(<CreateScreen />);
-    expect(screen.getByLabelText('Nome do Viajante')).not.toBeVisible();
-    fireEvent.click(screen.getByLabelText('Viajante do Horizonte'));
+    render(<CreateScreen selectedGender='female' />);
+    expect(screen.getByLabelText('Nome do Viajante')).toBeVisible();
+    expect(screen.getByAltText('Official traveler')).toHaveAttribute(
+      'data-identity',
+      'female',
+    );
+    expect(screen.queryByText('Viajante do Jardim')).not.toBeInTheDocument();
+    expect(screen.queryByText('Viajante do Caminho')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Nome do Viajante'), {
+      target: { value: 'Ana' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Começar aventura/ }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/journey'));
     expect(mocks.registerTraveler).toHaveBeenCalledWith(
@@ -105,14 +119,17 @@ describe('CreateScreen auth guard', () => {
     mocks.registerTraveler.mockResolvedValue(
       'Não conseguimos salvar seu herói.',
     );
-    render(<CreateScreen />);
+    render(<CreateScreen selectedGender="male" />);
+    fireEvent.change(screen.getByLabelText('Nome do Viajante'), {
+      target: { value: 'João' },
+    });
     fireEvent.click(screen.getByRole('button', { name: /Começar aventura/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não conseguimos salvar',
     );
     expect(mocks.push).not.toHaveBeenCalled();
   });
-  test('existing traveler can continue or open creation for another traveler', () => {
+  test('existing traveler returns to the game without seeing creation', async () => {
     mocks.auth.current = signedIn;
     mocks.journey.current = {
       status: 'ready',
@@ -121,38 +138,10 @@ describe('CreateScreen auth guard', () => {
 
     render(<CreateScreen />);
 
-    expect(
-      screen.getByText(/Continue o caminho de TesteBancoreal/),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: /Continuar jornada/ }),
-    ).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent('Abrindo sua Jornada');
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/journey'));
     expect(screen.queryByLabelText('Nome do Viajante')).not.toBeInTheDocument();
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Criar outro Viajante' }),
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Personalizar (opcional)' }),
-    );
-    expect(screen.getByLabelText('Nome do Viajante')).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: /Começar aventura/ }),
-    ).toBeEnabled();
-    fireEvent.change(screen.getByLabelText('Nome do Viajante'), {
-      target: { value: 'TesteWorkLocal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: /Começar aventura/ }));
-
-    return waitFor(() =>
-      expect(mocks.registerTraveler).toHaveBeenCalledWith(
-        'TesteWorkLocal',
-        expect.any(Object),
-        'male',
-        userId,
-      ),
-    );
+    expect(mocks.registerTraveler).not.toHaveBeenCalled();
   });
 
   test('shows session verification instead of a false login error while auth loads', () => {
@@ -161,7 +150,7 @@ describe('CreateScreen auth guard', () => {
       status: 'loading',
     };
 
-    render(<CreateScreen />);
+    render(<CreateScreen selectedGender='male' />);
 
     expect(screen.getByText('Verificando sessão…')).toBeVisible();
     expect(
@@ -174,14 +163,11 @@ describe('CreateScreen auth guard', () => {
 
   test('authenticated user with no travelers can create online', async () => {
     mocks.auth.current = signedIn;
-    render(<CreateScreen />);
+    render(<CreateScreen selectedGender='male' />);
 
     const button = screen.getByRole('button', { name: /Começar aventura/ });
     expect(button).toBeEnabled();
     expect(screen.getByText(/salvo na sua conta/)).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Personalizar (opcional)' }),
-    );
     fireEvent.change(screen.getByLabelText('Nome do Viajante'), {
       target: { value: 'TesteSupabaseFinal' },
     });
@@ -205,7 +191,7 @@ describe('CreateScreen auth guard', () => {
       isAuthenticated: false,
       continueLocally: vi.fn(),
     };
-    render(<CreateScreen />);
+    render(<CreateScreen selectedGender='male' />);
 
     const button = screen.getByRole('button', { name: /Criar Viajante/ });
     expect(button).toBeDisabled();
@@ -218,7 +204,7 @@ describe('CreateScreen auth guard', () => {
   });
 
   test('signed-out user without local-only choice remains blocked', () => {
-    render(<CreateScreen />);
+    render(<CreateScreen selectedGender='male' />);
 
     expect(
       screen.getByRole('button', { name: /Criar Viajante/ }),

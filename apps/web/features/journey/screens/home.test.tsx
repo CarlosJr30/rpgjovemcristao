@@ -82,7 +82,7 @@ describe('Home traveler selection routing', () => {
     expect(screen.getByRole('heading', { name: 'TesteBancoreal' })).toBeVisible();
     expect(screen.getByRole('link', { name: '+ Criar novo Viajante' })).toHaveAttribute(
       'href',
-      '/journey/create',
+      '/journey/select',
     );
     expect(mocks.replace).not.toHaveBeenCalled();
   });

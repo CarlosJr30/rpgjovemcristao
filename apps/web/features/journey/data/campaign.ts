@@ -47,6 +47,7 @@ export const CAMPAIGN: readonly Act[] = WORLDS.map((world, index) => ({
   phases: index === 0 ? [GARDEN] : [],
 }));
 export const JOURNEY_ROUTES = {
+  selectTraveler: '/journey/select',
   create: '/journey/create',
   intro: '/journey/intro',
   map: '/journey',

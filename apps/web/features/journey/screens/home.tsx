@@ -86,7 +86,7 @@ export function Home() {
               {selectionError}
             </p>
           )}
-          <Link className={styles.primaryLink} href={routes.create}>
+          <Link className={styles.primaryLink} href={routes.selectTraveler}>
             + Criar novo Viajante
           </Link>
           {auth.status === 'signedOut' && (
@@ -177,7 +177,7 @@ export function Home() {
             disabled={state.status === 'loading'}
             onClick={() => {
               if (auth.status === 'signedOut') router.push('/auth');
-              else router.push(routes.create);
+              else router.push(routes.selectTraveler);
             }}
           >
             {auth.status === 'signedOut'

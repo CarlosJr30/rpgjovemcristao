@@ -740,6 +740,68 @@
   gap: 7%;
   margin: auto;
 }
+.createSection[data-official-identity] {
+  padding: 0 0 36px;
+}
+.createSection[data-official-identity] .sectionHeading {
+  max-width: 760px;
+  margin: 8px auto 24px;
+  padding: 18px 24px;
+  border: 1px solid #d1a64c;
+  border-radius: 12px 4px;
+  background: linear-gradient(135deg, #fff8e5, #e9d7ae);
+  box-shadow: 0 8px 22px #17263b35, inset 0 0 0 3px #ffffff80;
+}
+.createSection[data-official-identity] .sectionHeading h1 {
+  margin: 7px 0;
+  color: #263c58;
+}
+.createSection[data-official-identity] .sectionHeading > p:last-child {
+  margin: 0;
+  color: #59677a;
+}
+.createSection[data-official-identity] .characterStage {
+  border: 1px solid #c7a256;
+  background: linear-gradient(145deg, #fff8e5, #e5d2a8);
+  box-shadow: 0 9px 24px #17263b30, inset 0 0 0 3px #ffffff65;
+}
+.createSection[data-official-identity] .avatarScene {
+  height: clamp(280px, 38svh, 360px);
+}
+.officialPortrait {
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: min(100%, 230px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px #15243945);
+}
+.createSection[data-official-identity] .avatarHalo {
+  border-color: #cfb777;
+  background: radial-gradient(circle, #fff8df, transparent 72%);
+}
+.createSection[data-official-identity] .pedestal {
+  z-index: 0;
+  background: linear-gradient(180deg, #d6bd78, #a48342);
+  box-shadow: 0 4px 0 #775b2b;
+}
+.createSection[data-official-identity] .createForm {
+  padding: 22px 24px;
+  border: 1px solid #c7a256;
+  border-radius: 12px 4px;
+  background: linear-gradient(145deg, #fff9e9, #ebdcb9);
+  box-shadow: 0 9px 24px #17263b28;
+}
+.createSection[data-official-identity] .createForm > .primary {
+  border-color: #8d681f !important;
+  color: #38280e;
+  background: linear-gradient(180deg, #ffe69a, #d4a744 62%, #b9872e) !important;
+  box-shadow: 0 4px 0 #805c1d, 0 0 18px #d7af5b72;
+}
+.createSection[data-official-identity] .createForm > .primary:hover {
+  background: linear-gradient(180deg, #fff0b7, #e1b955 62%, #c69230) !important;
+}
 .characterStage {
   text-align: center;
   background: #e6e9da;
@@ -8055,6 +8117,9 @@
   }
   .shell .characterStage .avatarScene {
     height: 220px;
+  }
+  .shell .createSection[data-official-identity] .characterStage .avatarScene {
+    height: clamp(220px, 30svh, 260px);
   }
   .shell .avatarScene [data-avatar-mode='card'] {
     width: 140px;

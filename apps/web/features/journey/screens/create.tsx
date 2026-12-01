@@ -1,11 +1,9 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { Button } from '@rpg/ui';
 import {
   DEFAULT_APPEARANCE,
-  DEFAULT_AVATAR,
   PROTOTYPE_BASE_STATS,
   validateName,
   type Appearance,
@@ -14,34 +12,22 @@ import { registerTraveler, useJourney } from '../state/use-journey';
 import { JOURNEY_ROUTES as routes } from '../data/campaign';
 import { ReleaseShell as Shell } from '../../release-ebd/shell';
 import { ResponsivePanel } from '../components/responsive-panel';
-import { Avatar } from '../components/avatar';
+import { OfficialTravelerPortrait } from '../components/official-traveler-portrait';
 import styles from '../journey.module.css';
 import { useAuth } from '../../../lib/supabase/auth-context';
 import { profileDisplayName } from '../../../lib/supabase/auth';
 import { entryReturn } from '../../../lib/supabase/auth-return';
 import releaseStyles from '../../release-ebd/release.module.css';
+import {
+  isTravelerIdentity,
+  SELECTED_TRAVELER_SESSION_KEY,
+  type TravelerIdentity,
+} from '../data/traveler-visuals';
 
-const presets: {
-  label: string;
-  bodyType: 'male' | 'female';
-  appearance: Appearance;
-}[] = [
-  {
-    label: 'Viajante do Jardim',
-    bodyType: 'male',
-    appearance: { hair: 'curto', outfit: 'musgo', skin: 'medio' },
-  },
-  {
-    label: 'Viajante do Horizonte',
-    bodyType: 'female',
-    appearance: { hair: 'longo', outfit: 'azul', skin: 'escuro' },
-  },
-  {
-    label: 'Viajante do Caminho',
-    bodyType: 'male',
-    appearance: { hair: 'cacheado', outfit: 'ocre', skin: 'claro' },
-  },
-];
+const identityAppearance: Record<TravelerIdentity, Appearance> = {
+  male: { hair: 'curto', outfit: 'musgo', skin: 'medio' },
+  female: { hair: 'longo', outfit: 'azul', skin: 'escuro' },
+};
 
 const options = {
   hair: [
@@ -61,18 +47,15 @@ const options = {
   ],
 } as const;
 const labels = { hair: 'Cabelo', outfit: 'Roupa', skin: 'Tom de pele' };
-export function CreateScreen() {
+export function CreateScreen({ selectedGender = null }: { selectedGender?: TravelerIdentity | null }) {
   const [name, setName] = useState('');
-  const [appearance, setAppearance] = useState<Appearance>({
-    ...DEFAULT_APPEARANCE,
-  });
-  const [bodyType, setBodyType] = useState<'male' | 'female'>('male');
+  const [appearance, setAppearance] = useState<Appearance>(() => ({
+    ...(selectedGender ? identityAppearance[selectedGender] : DEFAULT_APPEARANCE),
+  }));
+  const bodyType = selectedGender ?? 'male';
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showCreationForm, setShowCreationForm] = useState(false);
-  const [customizing, setCustomizing] = useState(false);
-  const [presetIndex, setPresetIndex] = useState(0);
   const state = useJourney();
   const auth = useAuth();
   const router = useRouter();
@@ -99,12 +82,34 @@ export function CreateScreen() {
     });
   }, [auth, authLoading]);
 
+  useEffect(() => {
+    if (auth.status !== 'signedIn') return;
+    if (state.status === 'ready') {
+      if (!selectedGender) router.replace(entryReturn(routes.map));
+      return;
+    }
+    const stored = window.sessionStorage.getItem(SELECTED_TRAVELER_SESSION_KEY);
+    if (!selectedGender || !isTravelerIdentity(stored) || stored !== selectedGender) {
+      const next = entryReturn('');
+      router.replace(
+        next
+          ? `${routes.selectTraveler}?next=${encodeURIComponent(next)}`
+          : routes.selectTraveler,
+      );
+    }
+  }, [auth.status, router, selectedGender, state.status]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isSubmitting || !canCreateTraveler || state.status === 'loading')
+    if (
+      isSubmitting ||
+      !canCreateTraveler ||
+      state.status === 'loading' ||
+      !selectedGender ||
+      window.sessionStorage.getItem(SELECTED_TRAVELER_SESSION_KEY) !== selectedGender
+    )
       return;
-    const selectedName =
-      auth.status === 'signedIn' && !customizing ? heroName : name;
+    const selectedName = name;
     const invalid = validateName(selectedName);
     setNameError(invalid);
     if (invalid) {
@@ -121,7 +126,10 @@ export function CreateScreen() {
         auth.status === 'signedIn' ? auth.user.id : undefined,
       );
       setError(failure);
-      if (!failure) router.push(entryReturn(routes.map));
+      if (!failure) {
+        window.sessionStorage.removeItem(SELECTED_TRAVELER_SESSION_KEY);
+        router.push(entryReturn(routes.map));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -130,31 +138,18 @@ export function CreateScreen() {
     <Shell back="/" backLabel="Voltar ao início">
       <section
         className={`${styles.createSection} ${releaseStyles.content}`}
-        data-quick-hero={auth.status === 'signedIn' && !customizing}
+        data-official-identity={selectedGender ?? undefined}
       >
         <div className={styles.sectionHeading}>
-          <p className={styles.eyebrow}>01 — SEU PRIMEIRO PASSO</p>
-          <h1>Sua jornada começa aqui</h1>
-          <p>
-            Escolha um herói pronto e comece. Você também pode personalizar.
-          </p>
+          <p className={styles.eyebrow}>ETAPA 2 · PERSONALIZAÇÃO</p>
+          <h1>{selectedGender ? 'Personalize seu Viajante' : 'Sua jornada começa aqui'}</h1>
+          <p>{selectedGender
+            ? 'Dê um nome e ajuste sua aparência antes de iniciar sua jornada.'
+            : 'Seu Viajante já está pronto? Continue sua Jornada Bíblica.'}</p>
         </div>
-        {state.status === 'ready' && !showCreationForm ? (
-          <div className={styles.emptyState}>
-            <h2>Seu Viajante já está pronto.</h2>
-            <p>Continue o caminho de {state.traveler.name}.</p>
-            <Link className={styles.primaryLink} href={routes.map}>
-              Continuar jornada →
-            </Link>
-            <button
-              type="button"
-              className={styles.secondaryAction}
-              onClick={() => setShowCreationForm(true)}
-            >
-              Criar outro Viajante
-            </button>
-          </div>
-        ) : (
+        {state.status === 'ready' && !selectedGender ? (
+          <p className={styles.micro} role="status">Abrindo sua Jornada…</p>
+        ) : selectedGender ? (
           <div className={styles.createGrid}>
             <aside className={styles.characterStage}>
               <span className={styles.eyebrow}>
@@ -164,9 +159,10 @@ export function CreateScreen() {
               </span>
               <div className={styles.avatarScene}>
                 <span className={styles.avatarHalo} />
-                <Avatar
-                  appearance={appearance}
-                  avatar={{ ...DEFAULT_AVATAR, gender: bodyType }}
+                <OfficialTravelerPortrait
+                  identity={selectedGender}
+                  className={styles.officialPortrait}
+                  sizes="(max-width: 800px) 12rem, 17rem"
                 />
                 <span className={styles.pedestal} />
               </div>
@@ -178,8 +174,7 @@ export function CreateScreen() {
               <p>
                 Viajante <span>·</span> Nível 1
               </p>
-              {(auth.status !== 'signedIn' || customizing) && (
-                <ResponsivePanel title="Atributos iniciais">
+              <ResponsivePanel title="Atributos iniciais">
                   <div className={styles.stats} aria-label="Atributos iniciais">
                     <div>
                       <strong>{PROTOTYPE_BASE_STATS.life}</strong>Vida
@@ -197,46 +192,11 @@ export function CreateScreen() {
                   <p className={styles.statNote}>
                     Atributos de jogo. Sabedoria não mede espiritualidade.
                   </p>
-                </ResponsivePanel>
-              )}
+              </ResponsivePanel>
             </aside>
             <form className={styles.createForm} onSubmit={submit} noValidate>
-              <fieldset className={styles.options}>
-                <legend>Escolha seu herói</legend>
-                <div>
-                  {presets.map((preset, index) => (
-                    <label key={preset.label} className={styles.option}>
-                      <input
-                        type="radio"
-                        name="hero-preset"
-                        checked={presetIndex === index}
-                        onChange={() => {
-                          setPresetIndex(index);
-                          setBodyType(preset.bodyType);
-                          setAppearance({ ...preset.appearance });
-                        }}
-                      />
-                      <span>{preset.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-              <button
-                type="button"
-                className={styles.secondaryAction}
-                aria-expanded={customizing}
-                aria-controls="hero-customization"
-                onClick={() => {
-                  if (!customizing && !name && auth.status === 'signedIn')
-                    setName(heroName);
-                  setCustomizing((current) => !current);
-                }}
-              >
-                {customizing ? 'Usar herói pronto' : 'Personalizar (opcional)'}
-              </button>
               <div
                 id="hero-customization"
-                hidden={!customizing && auth.status === 'signedIn'}
               >
                 {state.status === 'corrupt' && (
                   <p role="alert" className={styles.notice}>
@@ -283,24 +243,6 @@ export function CreateScreen() {
                   <span>DEIXE A SUA MARCA</span>
                   <span>01 — APARÊNCIA</span>
                 </div>
-                <fieldset className={styles.options}>
-                  <legend>Corpo</legend>
-                  <div>
-                    {(['male', 'female'] as const).map((value) => (
-                      <label key={value} className={styles.option}>
-                        <input
-                          type="radio"
-                          name="body-type"
-                          checked={bodyType === value}
-                          onChange={() => setBodyType(value)}
-                        />
-                        <span>
-                          {value === 'male' ? 'Masculino' : 'Feminino'}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 {(Object.keys(options) as (keyof Appearance)[]).map((key) => (
                   <fieldset className={styles.options} key={key}>
                     <legend>{labels[key]}</legend>
@@ -348,6 +290,7 @@ export function CreateScreen() {
                 disabled={
                   isSubmitting ||
                   !canCreateTraveler ||
+                  !selectedGender ||
                   state.status === 'loading' ||
                   state.status === 'unavailable'
                 }
@@ -368,6 +311,8 @@ export function CreateScreen() {
               </p>
             </form>
           </div>
+        ) : (
+          <p className={styles.micro} role="status">Carregando sua escolha de Viajante…</p>
         )}
       </section>
     </Shell>

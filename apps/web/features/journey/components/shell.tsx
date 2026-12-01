@@ -360,7 +360,7 @@ export function Shell({
                     Trocar Viajante
                   </button>
                   <Link
-                    href={routes.create}
+                    href={routes.selectTraveler}
                     role="menuitem"
                     onClick={() => setProfileOpen(false)}
                   >

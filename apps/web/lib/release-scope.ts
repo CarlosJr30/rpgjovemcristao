@@ -7,6 +7,7 @@ const paths = new Set([
   '/auth',
   '/auth/recover',
   '/journey',
+  '/journey/select',
   '/journey/create',
   '/journey/hero',
   '/journey/backpack',
