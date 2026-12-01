@@ -1,0 +1,126 @@
+# TASK-0125 — RPG2-003 Cadastro e confirmação de e-mail
+
+ID: TASK-0125
+TITLE: RPG2-003 — novo cadastro e confirmação de e-mail
+OBJECTIVE: Implementar localmente cadastro Supabase Auth com confirmação OTP e preservar login, retorno e criação posterior de avatar.
+PRIORITY: P1 High
+STATUS: VALIDATING
+SCOPE: Branch isolada codex/rpg2-003-account-registration baseada em d46b0b6105f0f15a315d739c654495db0ca77a77; fluxo de cadastro/OTP, testes pertinentes, contrato e evidências visuais locais.
+OUT_OF_SCOPE: Mudar home aprovada, assets, autenticação remota/configuração/templates, Supabase remoto, SQL/migrations, contas/dados, produção, push/merge/deployment, RPG2-004 ou finalizar visual OTP sem homologação.
+DEPENDENCIES: Autorização explícita do usuário na solicitação RPG2-003; base RPG2-002 homologada d46b0b6105f0f15a315d739c654495db0ca77a77.
+ASSIGNED_AGENT: Frontend / auth; segurança e QA por auto revisão identificada.
+REQUIRED_CONTEXT: Supabase skill e docs oficiais; AGENTS.md; regras e segurança do projeto; fluxo Auth atual e testes existentes.
+SECURITY_CONSIDERATIONS: Senhas apenas no Supabase; OTP validado exclusivamente por verifyOtp; não autenticar nem liberar avatar antes da confirmação; secrets nunca documentados; somente leitura remota.
+ACCEPTANCE_CRITERIA:
+
+- Cadastro contém email, senha e confirmação da senha, com alternância de visibilidade e validações acessíveis.
+- Cadastro confirmado por OTP Supabase real, com reenviar, erros, limites e expiração comunicados sem fabricar sessão.
+- Não redirecionar/liberar criação de avatar antes de sessão persistida e usuário confirmado pelo Supabase.
+- Login, recuperação, return path e convite existente permanecem funcionais.
+- Home/arte oficial permanecem inalteradas; visuais fornecidos localmente para aprovação.
+- Nenhum deploy, alteração remota, migration ou segredo incluído.
+  TEST_PLAN:
+- Testes focados de formulário, fluxo OTP e regressão de login/invite/return path.
+- Lint, TypeScript e build do workspace web; suite aplicável com concorrência moderada.
+- Capturas em 1920x1080, 1280x720, 768x1024, 390x844 e 320x568; comparar somente com referências disponíveis e registrar limitações.
+- Inspeção read-only de configuração Auth remota quando a ferramenta permitir; não alterar projeto.
+  DEFINITION_OF_DONE:
+- Validações e documentação local registradas; alterações restritas ao contrato; aprovação visual do usuário continua necessária para homologar OTP; sem publicar.
+  SELF_VALIDATE: PASS para diff-check, contrato do SDK e capturas; execução documentada em docs/architecture/RPG2-003-REPORT.md. Login/signup OTP real e template remoto não executados.
+  QA: PASS local: 15 testes auth focados; suite total 1312 PASS/74 SKIP; lint, typecheck, build e capturas sem overflow horizontal/erros de página. R1/R2 visualmente aprovados pelo usuário no pedido R3; teste de e-mail real pendente.
+  SECURITY_REVIEW: Auto revisão pelo autor, não independente. Sem secrets/códigos nos logs ou armazenamento próprio; Supabase exige confirmação e sessão verificada antes do redirect. As três vulnerabilidades altas (undici, vite, zod) foram corrigidas em R6; audit atual registra zero altas/críticas, 13 moderadas dev e produção audit zero.
+  OPEN_GATES após R6: recebimento/uso real de link e homologação visual pendentes; confirmar allow-list/template ao preparar R7.
+  EVIDENCE: docs/architecture/RPG2-003-REPORT.md; build/task-0125-registration/*.png; branch HEAD d46b0b6105f0f15a315d739c654495db0ca77a77, sem commit/push/deploy.
+
+## RPG2-003-R1 — Refinamento visual (30/11/2026)
+
+Escopo aditivo autorizado: somente apresentação da tela de cadastro e controles individuais de senha. OTP visual, Auth, Supabase, Vercel, home, assets e dependências fora do escopo. Preservar alterações funcionais locais existentes.
+
+Critérios: painel RPG de pergaminho e moldura dourada; faixa angular azul/dourada com ícone/título; ícones envelope/cadeado e olhos individuais; botão angular baseado no padrão da HomeEntry; ajuste mobile mantendo scroll e link acessível. Nenhuma alteração visual no passo OTP.
+
+Validação R1: testes direcionados da tela/formulário; lint direcionado; TypeScript; build; capturas em cinco resoluções em `build/task-0125-registration-r1/`. Referências raster de cadastro não localizadas; usar especificação R1 sem gerar arte. Sem push/merge/deployment ou operação remota.
+
+R1 SELF_VALIDATE: PASS — fluxo e acessibilidade dos três campos preservados; visibilidade de senha e confirmação alterna de forma independente; build compilado com valores fictícios locais.
+
+R1 QA: PASS local — 15/15 testes auth focados; ESLint direcionado, TypeScript, build e gates de assets/áudio aprovados. Edge headless em cinco resoluções: quatro imagens carregadas, três inputs e link de login acessível, todos os inputs focáveis por teclado, zero erros de página e zero overflow horizontal. Mobile com scroll vertical funcional. Ajuste adicional impede sobreposição no título em 320px.
+
+R1 STATUS: visualmente aprovado pelo usuário conforme autorização R3; os gates funcionais/security da TASK-0125 continuam separados.
+
+R1 EVIDENCE: `build/task-0125-registration-r1/` (cinco capturas requeridas e duas mobile full-page); referência raster não estava disponível. Auth, OTP visual, home, assets oficiais e Supabase não foram alterados. O `.env.local` fictício foi removido. Sem commit, push, deployment, merge ou operação remota.
+
+## RPG2-003-R2 — Visual da confirmação OTP (30/11/2026)
+
+Escopo: apenas visual e pré-validação de comprimento do formulário OTP, mantendo a lógica Supabase existente. OTP de e-mail usa código de seis dígitos conforme a documentação oficial atual; `verifyOtp({ email, token, type: 'email' })`, resend, persistência de sessão, confirmação de identidade e destino permanecem inalterados. A pre-validação de interface agora exige os seis dígitos do contrato documentado. Sem configuração remota ou envio real.
+
+SELF_VALIDATE: PASS — input único lógico acessível com apresentação de seis slots; teclado numérico, autocomplete `one-time-code`, colagem normalizada, navegação/foco único e envio exclusivamente manual. Mensagem de validade não inventa duração. Erros existentes, estados de carga/reenvio e bloqueio de clique duplicado mantidos/expostos. Voltar conserva e-mail e limpa código.
+
+QA: PASS local — 20 testes focados de cadastro/login/OTP; ESLint direcionado; TypeScript de todos os workspaces; build e gates de assets/áudio PASS. Edge headless em 1920×1080, 1280×720, 768×1024, 390×844 e 320×568: imagens carregadas, seis slots e três controles visíveis no DOM, zero erros de página e overflow horizontal. Capturas incluem tela vazia, preenchida e mobile full-page em `build/task-0125-registration-r2/`. Signup foi interceptado localmente e respondido com fixture; nenhum pedido chegou ao Supabase e nenhum e-mail foi enviado.
+
+Segurança/escopo: nenhuma alteração à lógica `signUp`, `verifyOtp`, resend ou validação de sessão, além do guard visual de seis dígitos; login, recuperação, convite, seleção/criação de avatar e navegação final intactos. Telas de cadastro R1 e início RPG2-002, assets oficiais, Supabase, Vercel e dependências preservados. `.env.local` local temporário usou valores fictícios e foi removido. Nenhum push, merge, deployment ou mudança remota.
+
+Limitações: referências raster desktop/mobile mencionadas no pedido não estavam anexadas nem acessíveis no workspace; layout derivado do STYLE-LOCK e da descrição textual. O painel Supabase remoto não foi consultado (fora do escopo explícito), portanto não foi feita leitura da configuração Auth específica; a contagem de seis usa o contrato documentado de Email OTP. Estado R2: visualmente aprovado pelo usuário conforme autorização R3; gates funcionais/security da TASK-0125 permanecem. RPG2-003-R3 concluído localmente.
+
+## RPG2-003-R3 — Visual da tela de login (30/11/2026)
+
+Escopo autorizado: atualizar somente a apresentação do login, preservando integralmente as alterações locais anteriores e os fluxos de cadastro/OTP.
+
+SELF_VALIDATE: PASS — login usa cenário oficial em tela cheia, Viajantes azul/vermelha, logotipo, painel de pergaminho/moldura dourada, placa azul angular, ícones de e-mail/senha, olhinho independente, botão azul/dourado e links para recuperação/cadastro. Autenticação e submit existentes mantidos. Rotas recovery e registro continuam `/auth/recover` e `/auth?mode=register` com return path validado preservado.
+
+QA: PASS local — 24 testes focados combinados auth/login e cadastro/OTP; ESLint direcionado; TypeScript de todos os workspaces; build Next e gates de assets/áudio PASS. Edge headless nas cinco dimensões solicitadas: quatro assets carregados, campos/links utilizáveis, revelar/ocultar senha, zero erros de página/overflow; 320×568 tem scroll vertical. Fixture de ambiente era fictícia e nenhuma chamada Auth foi feita.
+
+EVIDENCE: `build/task-0125-registration-r3/` (cinco capturas viewport mais full-page mobile); sem rastros/segredos. Nenhuma alteração a `signIn`, Supabase, Vercel, assets, dependências, lockfile, produção, banco ou contas; sem commit/push/merge/deploy. R1 e R2 permanecem preservadas e aprovadas visualmente pelo usuário. Referências raster do R3 não estavam acessíveis; implementado conforme a especificação. Estado R3: DONE técnico local, aguarda homologação visual desta tela. Próxima tarefa não iniciada.
+
+## RPG2-003-R4 — Recuperação de senha (30/11/2026)
+
+Escopo visual: tela de solicitação usa o cenário, logo e viajantes oficiais; painel de pergaminho/moldura e cabeçalho azul reutilizados do login aprovado; chave, envelope, mensagem solicitada e CTA dourado. Links `/auth` e `/auth?mode=register`. A tela é responsiva e permite scroll vertical em telas menores. Os passos de código e nova senha mantêm a apresentação funcional básica existente, aguardando referência/aprovação própria.
+
+Fluxo local: `resetPasswordForEmail` preserva o pedido de recuperação e redirect `/auth/recover`; OTP via `verifyOtp` com tipo `recovery`; sessão, usuário e persistência SDK são verificados antes do passo de senha; `updateUser` exige sessão Auth e continua seguido por signOut. Resposta de solicitação é neutra para não enumerar contas; bloqueio busy protege contra envio duplicado. Caminho legado por magic link continua suportado.
+
+SELF_VALIDATE: PASS — SDK local reconhece `EmailOtpType` `'recovery'`; docs oficiais confirmam APIs de reset, verify e template com `{{ .Token }}`. R5 foi encerrada com limitação aceita; nenhuma configuração ou entrega real foi alegada.
+
+QA: PASS local — 31/31 testes focados recovery/login/registro/OTP; ESLint direcionado; TypeScript web; build Next; gates de assets/áudio; diff-check. Capturas do build local com valores fictícios em `build/task-0125-registration-r4/`, cinco viewports exigidos. Quatro assets carregados, formulário/links visíveis, zero erros JS/overflow horizontal. Nenhuma chamada Auth/SMTP ou e-mail enviada.
+
+Arquivos R4: `apps/web/features/auth/recovery-screen.tsx`, `apps/web/features/auth/recovery-screen.test.tsx`, `apps/web/features/auth/auth.module.css`; documentação atualizada. Implementação home, assets oficiais, cadastro R1, OTP de cadastro R2, login R3, convite, return path, contas/sessões e funcionalidades existentes preservados.
+
+Sem referência raster acessível; sem comparação pixel a pixel. Configuração Auth/template remota não verificada nem alterada; Vercel e Supabase sem alterações, SQL/migrations não executados, dependências/lockfile intactos. Sem commit/push/merge/deployment. R4: DONE técnico local, aguardando homologação visual; limitações e gate geral de security da TASK-0125 permanecem. RPG2-003-R5 encerrada com limitação aceita.
+
+## RPG2-003-R4-AB — Finalização visual da recuperação (30/11/2026)
+
+STATUS: DONE técnico local; aguardar homologação visual do usuário.
+
+R4-A Confirmar Código reutiliza o shell ornamental e os estilos OTP da R2: seis slots, input lógico único com `autocomplete=one-time-code`, teclado numérico, paste, destaque ativo, envio manual, estados/erros, reenviar e voltar. Reenvio reaproveita resetPasswordForEmail e seu limite/bloqueio busy. R4-B Nova Senha reutiliza campos/ícones e toggles independentes da R1, mantém o mínimo já aplicado de oito caracteres sem exigir letras, números ou símbolos, confirma senhas, salva apenas sob sessão válida e encerra a sessão após sucesso com mensagem clara/link `/auth`. Link legado continua funcionando; R4 solicitação preservada sem alteração de aparência.
+
+QA: 37/37 testes focados recovery/login/cadastro OTP; lint direcionado, Prettier, TypeScript, build Next, gates assets/áudio e diff-check PASS. Dez capturas Playwright nos cinco tamanhos para cada tela em `build/task-0125-registration-r4a/` e `build/task-0125-registration-r4b/`; quatro assets em todas, controles visíveis, zero erros de página/overflow horizontal. Fixture visual local não criou sessão nem acionou Auth.
+
+Arquivos R4-AB: `apps/web/features/auth/recovery-screen.tsx`, `apps/web/features/auth/recovery-screen.test.tsx`, novo `apps/web/features/auth/recovery-stage-screen.tsx`, adições escopadas a `registration-screen.module.css`, este documento, relatório e memória. R1/R2/R3/home/request R4 e assets oficiais preservados.
+
+Limitações: referências raster alegadamente aprovadas não acessíveis neste workspace/anexo; seguiu-se texto e componentes existentes. Política real remota de senha não verificada; oito caracteres são a validação local preexistente, sem regras inventadas. Template Recovery não inspecionado/configurado/testado; envio OTP remoto continua pendente de R5. Nenhuma operação remota, e-mail real, SQL/migration, Vercel, dependência, commit/push/merge/deploy. Fixture/rota temporários removidos; `page.tsx` original restaurado. R5 encerrada com limitação aceita pelo usuário.
+## RPG2-003-R5 — auditoria e configuração Auth TEST (30/11/2026)
+
+STATUS R5: ENCERRADA com limitação aceita pelo usuário. O dashboard impede editar templates sem configurar SMTP personalizado; nenhum SMTP será contratado nesta fase. Não houve mudanças remotas nem envios.
+
+SELF_VALIDATE: PASS parcial — identidade Supabase conferida via integração: projeto `rpgjovemcristao-test`, ref `wkdvdzfkbwvhyjmamrsg`, organização `xwyyrzctzharutyqysch`, região `sa-east-1`, status `ACTIVE_HEALTHY`, URL `https://wkdvdzfkbwvhyjmamrsg.supabase.co`. Ferramentas conectadas disponibilizam metadados, SQL/migrations e funções, mas não leitura/edição de Auth config nem de templates; não foi usado SQL para inspecionar ou alterar configuração interna de Auth. Não há acesso administrativo ao dashboard por ferramenta nesta sessão.
+
+Documentação Supabase consultada em 30/11/2026: Email OTP usa `{{ .Token }}` e a confirmação de signup combina `signUp` com `verifyOtp` do tipo `email`; recovery usa `resetPasswordForEmail` e `verifyOtp` tipo `recovery`. Prazo, comprimento, limites configurados, política de senha, confirmação obrigatória, signup/anônimos, URLs, SMTP nativo e templates efetivos deste projeto não puderam ser lidos e não são presumidos. SDK declarado: `@supabase/supabase-js` 2.117.2. Os seis slots locais permanecem sem validação contra a configuração remota.
+
+Limitação de envio documentada oficialmente: o serviço nativo hospedado só entrega a endereços de membros da equipe/organização; os demais recebem `email_address_not_authorized`. Cota horária compartilhada é dinâmica e pode mudar sem aviso; cooldown padrão documentado para signup/recovery/OTP é 60 segundos, sujeito à configuração do projeto. O serviço é best-effort, sem SLA. Não se afirma que um endereço de teste será elegível nem que houve recebimento. Foi solicitada autorização de endereço(s) descartável(is); não iniciar envio sem identificar o(s) destinatário(s) e confirmar elegibilidade.
+
+Preservação: não houve leitura/cópia dos templates atuais porque o dashboard/admin API não está disponível; nenhum template ou configuração foi alterado. Não há snapshot de config a restaurar. Não foram lidos nem alterados produção, dados, contas, banco, Vercel, variáveis, migrations ou código; não houve custo adicional. Branch local e mudanças preexistentes mantidas.
+
+O procedimento administrativo proposto abaixo foi supersedido por R6-FINAL: o Dashboard exige SMTP personalizado para editar templates e o usuário optou por não contratar SMTP. Não executar a configuração nem os testes reais descritos nesta proposta.
+
+R5 encerrada sem configuração remota. As variáveis Preview e publicação TEST ficam para uma autorização R7 separada; entrega real de link não está validada.
+
+## RPG2-003-R6-FINAL — Compatibilidade temporária por link e segurança (30/11/2026)
+
+**Status R6: DONE técnico local; recebimento/uso real do link permanece pendente.** R5 foi encerrada com limitação aceita pelo usuário: o painel exige SMTP personalizado para editar templates, então mantemos o e-mail nativo e não contratamos SMTP. Nenhum e-mail OTP real foi enviado.
+
+O modo padrão é LINK. `NEXT_PUBLIC_AUTH_EMAIL_FLOW=otp` mantém a opção explícita de ativar OTP após a futura migração; valor ausente/inválido usa LINK. Cadastro usa confirmação por link, recuperação usa `resetPasswordForEmail` com callback; o callback aceita resposta nativa por fragmento no fluxo implícito default do SDK e valida sessão SDK persistida, identidade/usuário confirmado e rota interna antes de navegar. Mensagens instruem conferir o e-mail/abrir o link; recuperação mostra “Enviar Link”. Componentes e APIs OTP continuam preservados para ativação futura, com seis slots, paste, `verifyOtp`, resend e testes.
+
+Segurança de dependências: base `d46b0b6` tinha 3 altas/16 totais (npm audit; 13 moderadas), a auditoria de produção encontrou uma alta em Zod, enquanto undici/Vite eram dev; atuais: `undici` 8.10.2→8.14.0, `vite` 7.3.6→7.3.8 e `zod` 4.6.5→4.6.7. As altas foram GHSA-4qv8-2p9j-2685/GHSA-f72v-6w45-q472/GHSA-xjj6-f33q-929c/GHSA-4w7w-5xrc-9h26/GHSA-2m5v-pch6-74hx/GHSA-qrxm-fqhp-jwvm/GHSA-9fm3-97px-rjf6/GHSA-55wc-3pg8-jfw6 (undici), GHSA-698v-4r3x-3vcv/GHSA-r825-w8mm-5pxw/GHSA-587h-7wmj-h5pm (vite) e GHSA-mrhx-c7xc-m3w5 (zod); o advisory crítico de Vite GHSA-p4f5-76q4-ffq7 também é coberto pelo 7.3.8. Referências: advisories oficiais em [undici](https://github.com/nodejs/undici/security/advisories/GHSA-2m5v-pch6-74hx), [Vite](https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7) e [Zod](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). Auditoria atual: 0 altas/críticas, 13 moderadas restantes (dev/transitivas); `npm audit --omit=dev`: 0 vulnerabilidades.
+
+Validação local: 44 testes focados PASS; suite completa após remediação: 193 arquivos PASS, 7 SKIP pré-existentes; 1.346 PASS, 74 SKIP. Playwright estável 10/10 desktop/mobile; ESLint global e Prettier direcionado PASS; TypeScript/build e gates de áudio/assets/RSC PASS; diff-check PASS. O E2E adicional de troca do link pelo SDK foi inconclusivo com fixture local, conforme instrução; não é evidência positiva e não será repetido. Recebimento real e utilização de link continuam sem validação.
+
+Capturas LINK: `build/task-0125-registration-r6/signup-link-desktop.png`, `signup-link-mobile.png`, `recovery-link-desktop.png`, `recovery-link-mobile.png`. Nenhum asset foi regenerado. Tela inicial, telas visuais previamente aprovadas, login, criação de personagem, convites, Guildas/EBD, Acampamento, Mapa/Jornada, Mundo 1, movimento, missões, checkpoints, salvamento, Arena/cartas/equipamentos/economia não tiveram código funcional modificado neste R6. Nenhum reset, produção, Supabase remoto, Vercel, SQL/migration, commit, push, merge, deployment ou custo adicional.
+
+Próximo passo: aguardar autorização específica para RPG2-003-R7; homologação real de recebimento/uso do link não está incluída nem afirmada.

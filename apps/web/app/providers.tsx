@@ -16,6 +16,7 @@ function AuthGate({ children }: { children: ReactNode }) {
       auth.status !== 'signedOut' ||
       pathname === '/' ||
       pathname === '/auth' ||
+      pathname === '/auth/callback' ||
       pathname === '/auth/recover' ||
       pathname === '/guilda/lideranca/convite' ||
       pathname === '/guilda/participar' ||
@@ -39,6 +40,7 @@ function AuthGate({ children }: { children: ReactNode }) {
     if (
       pathname === '/' ||
       pathname === '/auth' ||
+      pathname === '/auth/callback' ||
       pathname === '/auth/recover' ||
       pathname === '/guilda/lideranca/convite' ||
       pathname === '/guilda/participar' ||

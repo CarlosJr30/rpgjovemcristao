@@ -1,20 +1,32 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { authDiagnostic, safeAuthError } from './auth-diagnostics';
 import { getSupabaseBrowserClient } from './client';
-import { authCallbackPath } from './auth-return';
-
 export const signUp = async (
   email: string,
   password: string,
-  displayName: string,
+  emailRedirectTo?: string,
 ) =>
   getSupabaseBrowserClient().auth.signUp({
     email,
     password,
-    options: {
-      data: { display_name: displayName.trim() },
-      emailRedirectTo: `${window.location.origin}${authCallbackPath()}`,
-    },
+    ...(emailRedirectTo ? { options: { emailRedirectTo } } : {}),
+  });
+
+export const verifySignupEmailOtp = async (email: string, token: string) =>
+  getSupabaseBrowserClient().auth.verifyOtp({
+    email,
+    token,
+    type: 'email',
+  });
+
+export const resendSignupEmailOtp = async (
+  email: string,
+  emailRedirectTo?: string,
+) =>
+  getSupabaseBrowserClient().auth.resend({
+    email,
+    type: 'signup',
+    ...(emailRedirectTo ? { options: { emailRedirectTo } } : {}),
   });
 
 export const signIn = async (email: string, password: string) => {

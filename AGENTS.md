@@ -14,3 +14,12 @@ Nunca carregue todos os documentos, agentes, ADRs, tarefas ou RAG automaticament
 
 ## Limite da fase
 A fundação contém governança, documentação e diretórios reservados. Implementações de jogo só ficam autorizadas quando um contrato ativo registra o escopo runtime específico e o usuário o autoriza explicitamente. TASK-0031 autoriza exclusivamente Avatar e overlays de equipamentos conforme seu contrato; fora desse escopo, nenhuma implementação, instalação de dependências, serviço externo ou MCP está autorizada por estes documentos. O roadmap não → autorização para executar funcionalidades.
+
+## Diretriz permanente — testes mínimos essenciais
+
+- Priorizar velocidade e economia: executar apenas verificações diretamente relacionadas ao escopo, reutilizando resultados válidos do mesmo estado do código.
+- Não repetir testes aprovados sem motivo técnico, rodar suíte completa em pequenas alterações, nem duplicar localmente gates que o CI obrigatório executará, salvo diagnóstico necessário.
+- Mudanças exclusivamente visuais: verificar somente desktop e mobile. Não executar testes PostgreSQL sem mudança de banco nem auditorias extensas fora do escopo.
+- Não criar E2E complexos quando a cobertura existente for suficiente. Não remover testes, adicionar skips artificiais, desativar gates ou declarar como aprovado algo não executado.
+- Manter verificações indispensáveis para autenticação, segurança, economia e integridade de dados quando essas áreas forem alteradas.
+- Priorizar Luna Low nas próximas implementações; usar Luna Médio ou Sol somente quando estritamente necessário.

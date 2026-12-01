@@ -1,0 +1,1131 @@
+.page {
+  --ink: #24364b;
+  --gold: #d3a43c;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 100svh;
+  place-items: center;
+  overflow: clip;
+  padding: 6.5rem 1.5rem 1.5rem;
+  color: var(--ink);
+  background: #203b54;
+}
+
+.scenery {
+  position: absolute;
+  z-index: -3;
+  inset: 0;
+  overflow: hidden;
+  background: #243f55;
+}
+
+.scenery img {
+  object-fit: cover;
+  object-position: center;
+  filter: brightness(0.84) saturate(0.92);
+}
+
+.scenery::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #10253d45, #19243b18 50%, #10253d45);
+  content: '';
+}
+
+.logo {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 0.65rem;
+  inset-inline-start: 50%;
+  display: block;
+  inline-size: min(25vw, 19rem);
+  translate: -50% 0;
+}
+
+.logo img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  filter: drop-shadow(0 0.3rem 0.4rem #10243b80);
+}
+
+.travelers {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.travelers img {
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: min(32vw, 54svh, 27rem);
+  block-size: auto;
+  filter: drop-shadow(0 0.4rem 0.8rem #101a2b70);
+}
+
+.blue {
+  inset-inline-start: 3%;
+}
+
+.red {
+  inset-inline-end: 3%;
+}
+
+.parchment {
+  position: relative;
+  inline-size: min(100%, 31rem);
+  padding: clamp(1.35rem, 3vw, 2rem) clamp(1.3rem, 3.2vw, 2.5rem);
+  border: 3px solid #b5832c;
+  border-radius: 1.4rem 0.7rem 1.35rem 0.65rem;
+  outline: 1px solid #fff1c38c;
+  outline-offset: -0.5rem;
+  background:
+    radial-gradient(ellipse at 7% 4%, #fff9dcaa, transparent 42%),
+    radial-gradient(ellipse at 96% 95%, #c9953d20, transparent 50%),
+    linear-gradient(135deg, #fff5d8, #ead39c 48%, #f6e9bf);
+  box-shadow:
+    0 1.2rem 3rem #0a1b2c8c,
+    inset 0 0 2rem #9d6c2333;
+}
+
+.parchment::before {
+  position: absolute;
+  inset: 0.35rem;
+  border: 1px solid #98691f9c;
+  border-radius: 1rem 0.5rem 1rem 0.45rem;
+  content: '';
+  pointer-events: none;
+}
+
+.eyebrow,
+.parchment h1,
+.subtitle,
+.parchment form,
+.login,
+.back,
+.notice {
+  position: relative;
+}
+
+.eyebrow {
+  margin: 0 0 0.4rem;
+  color: #75511b;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.parchment h1 {
+  margin: 0;
+  color: #163b63;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px #fff7df;
+}
+
+.subtitle {
+  margin: 0.35rem 0 1.2rem;
+  color: #47546a;
+  text-align: center;
+}
+
+.parchment form {
+  display: grid;
+  gap: 0.72rem;
+}
+
+.parchment label {
+  display: grid;
+  gap: 0.33rem;
+  color: #293c50;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.parchment input {
+  inline-size: 100%;
+  min-block-size: 2.8rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #a68c59;
+  border-radius: 0.4rem;
+  background: #fffdf4e8;
+  color: #1d2936;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.parchment input:focus-visible {
+  outline: 3px solid #3277b6;
+  outline-offset: 2px;
+}
+
+.visibility,
+.back {
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  background: transparent;
+  color: #174e7c;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+  cursor: pointer;
+}
+
+.visibility {
+  justify-self: end;
+  min-block-size: 2rem;
+  padding-block: 0.2rem;
+}
+
+.info {
+  margin: 0.05rem 0 0.3rem;
+  color: #47546a;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.submit {
+  min-block-size: 3.1rem;
+  padding: 0.65rem 1rem;
+  border: 2px solid #fff0a8;
+  border-radius: 0.6rem;
+  background: linear-gradient(#f4ca58, #d99c25);
+  box-shadow:
+    inset 0 0 0 1px #9a6418,
+    0 0.35rem 0 #704718,
+    0 0.5rem 0.65rem #3d281e38;
+  color: #39280e;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.submit:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.submit:disabled,
+.login:disabled,
+.back:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.login {
+  display: block;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  margin: 0.55rem auto 0;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  background: transparent;
+  color: #174e7c;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.15rem;
+  cursor: pointer;
+}
+
+.back {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.15rem;
+}
+
+.error,
+.notice {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.error {
+  color: #8e1d1d;
+  font-weight: 700;
+}
+
+.notice {
+  margin-block-start: 0.65rem;
+  color: #225b36;
+}
+
+.parchment button:focus-visible,
+.logo:focus-visible,
+.login:focus-visible {
+  outline: 3px solid #1c659d;
+  outline-offset: 3px;
+}
+
+.registrationPage .scenery img {
+  filter: brightness(0.94) saturate(0.98);
+}
+
+.registrationPage .scenery::after {
+  background: linear-gradient(90deg, #10253d20, #19243b08 50%, #10253d20);
+}
+
+.registrationPage .logo {
+  inline-size: min(27vw, 21rem);
+}
+
+.registrationPanel {
+  inline-size: min(100%, 32rem);
+  padding: clamp(1.45rem, 3vw, 2.15rem) clamp(1.4rem, 3.2vw, 2.6rem);
+  border: 5px solid transparent;
+  border-radius: 1.5rem 0.8rem 1.55rem 0.85rem;
+  outline: none;
+  background:
+    radial-gradient(ellipse at 14% 13%, #fffbe6 0, transparent 33%),
+    radial-gradient(ellipse at 83% 86%, #d1a24b24 0, transparent 40%),
+    repeating-linear-gradient(2deg, #78561a08 0 1px, transparent 1px 6px),
+    linear-gradient(135deg, #fff6dc, #ead39b 50%, #f8ecc5) padding-box,
+    linear-gradient(
+        135deg,
+        #fff4bd,
+        #9a621b 18%,
+        #f5d777 36%,
+        #83521b 52%,
+        #e6bd58 75%,
+        #fff0aa
+      )
+      border-box;
+  box-shadow:
+    0 1.25rem 3rem #09182b70,
+    inset 0 0 1.4rem #94651f24,
+    inset 0 0 0 1px #fff8d6;
+}
+
+.registrationPanel::before {
+  inset: 0.42rem;
+  border: 1px solid #99661e;
+  border-radius: 1rem 0.5rem 1rem 0.55rem;
+  box-shadow: inset 0 0 0 1px #fff5d488;
+}
+
+.registrationPanel::after {
+  position: absolute;
+  inset: 0.7rem;
+  border: 1px solid #c89b49a3;
+  border-radius: 0.8rem 0.4rem 0.8rem 0.45rem;
+  content: '';
+  pointer-events: none;
+}
+
+.corner {
+  position: absolute;
+  z-index: 1;
+  inline-size: 1rem;
+  block-size: 1rem;
+  pointer-events: none;
+}
+
+.cornerTopLeft {
+  inset-block-start: 0.57rem;
+  inset-inline-start: 0.57rem;
+  border-block-start: 2px solid #f4d77f;
+  border-inline-start: 2px solid #f4d77f;
+}
+
+.cornerTopRight {
+  inset-block-start: 0.57rem;
+  inset-inline-end: 0.57rem;
+  border-block-start: 2px solid #f4d77f;
+  border-inline-end: 2px solid #f4d77f;
+}
+
+.cornerBottomLeft {
+  inset-block-end: 0.57rem;
+  inset-inline-start: 0.57rem;
+  border-block-end: 2px solid #f4d77f;
+  border-inline-start: 2px solid #f4d77f;
+}
+
+.cornerBottomRight {
+  inset-block-end: 0.57rem;
+  inset-inline-end: 0.57rem;
+  border-block-end: 2px solid #f4d77f;
+  border-inline-end: 2px solid #f4d77f;
+}
+
+.titlePlate {
+  --bevel: polygon(5% 0, 95% 0, 100% 50%, 95% 100%, 5% 100%, 0 50%);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 4.1rem;
+  place-items: center;
+  margin: -0.15rem -0.2rem 0;
+  padding: 0.42rem 3.6rem;
+  color: #fff5d5;
+  filter: drop-shadow(0 0.3rem 0.28rem #4d351c5c);
+}
+
+.titlePlate::before,
+.titlePlate::after {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--bevel);
+  content: '';
+  pointer-events: none;
+}
+
+.titlePlate::before {
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    #7e4d12,
+    #f6db83 13%,
+    #9c691f 26%,
+    #ffedab 50%,
+    #a66b1c 77%,
+    #fff0aa 89%,
+    #805113
+  );
+}
+
+.titlePlate::after {
+  inset: 4px;
+  border-block: 1px solid #f8e7a0;
+  background: linear-gradient(180deg, #1b5488, #123d69 48%, #0c3157);
+  box-shadow: inset 0 0 0 1px #286495;
+}
+
+.registrationPanel .titlePlate h1 {
+  margin: 0;
+  color: #fff4d0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow:
+    0 2px 0 #512d0c,
+    0 0 0.55rem #f4d87570;
+}
+
+.titleIcon {
+  position: absolute;
+  inset-inline-start: 1.3rem;
+  display: grid;
+  inline-size: 2.45rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid #f7dfa0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #2774ae, #0c3157 70%);
+  box-shadow:
+    0 0 0 2px #82561b,
+    inset 0 0 0 1px #77a7ce;
+  color: #ffe7a2;
+}
+
+.titleIcon svg {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+
+.registrationPanel .subtitle {
+  margin: 0.65rem 0 1.2rem;
+  color: #33445c;
+  font-size: 1.02rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.registrationPanel form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.34rem;
+}
+
+.field > label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  color: #263d55;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.field > label svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: #96641d;
+}
+
+.inputShell {
+  position: relative;
+  display: block;
+}
+
+.registrationPanel .inputShell input {
+  inline-size: 100%;
+  min-block-size: 3rem;
+  padding: 0.62rem 2.9rem 0.62rem 0.8rem;
+  border: 1px solid #99723c;
+  border-radius: 0.45rem;
+  background: linear-gradient(#fffdf5, #fbf5e6);
+  box-shadow:
+    inset 0 1px 3px #6a4b231f,
+    0 1px #fff6dc;
+  color: #1c2b3b;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.registrationPanel .inputShell input:focus-visible {
+  outline: 3px solid #286da3;
+  outline-offset: 2px;
+  border-color: #8d5f1c;
+}
+
+.inputShell > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.8rem;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  color: #916627;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.registrationPanel .visibility {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0.38rem;
+  display: grid;
+  inline-size: 2.35rem;
+  min-block-size: 2.35rem;
+  place-items: center;
+  padding: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #3f5870;
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+.registrationPanel .visibility:hover {
+  border-color: #b38b4c;
+  background: #e9d6ac;
+}
+
+.registrationPanel .visibility svg {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+}
+
+.registrationPanel .info {
+  margin: 0.05rem 0 0.15rem;
+  color: #47546a;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.registrationPanel .error {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #b25143;
+  border-radius: 0.4rem;
+  background: #fff0e8;
+  color: #831f1c;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.registrationPanel .submit {
+  --bevel: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  inline-size: 100%;
+  min-block-size: 3.35rem;
+  margin-block: 0.15rem 0.35rem;
+  padding: 0.55rem 1.35rem;
+  border: 0;
+  background: transparent;
+  color: #402809;
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px #fff3bc;
+  filter: drop-shadow(0 0.24rem 0.14rem #3a26134d);
+  cursor: pointer;
+  transition:
+    filter 140ms ease,
+    transform 140ms ease;
+}
+
+.registrationPanel .submit::before,
+.registrationPanel .submit::after {
+  position: absolute;
+  z-index: -1;
+  clip-path: var(--bevel);
+  content: '';
+  pointer-events: none;
+}
+
+.registrationPanel .submit::before {
+  inset: 0;
+  background: linear-gradient(
+    #fff3b6,
+    #b87518 18%,
+    #ffec9b 32%,
+    #8f5011 50%,
+    #e3a52c 69%,
+    #fff0a4 85%,
+    #80500e
+  );
+}
+
+.registrationPanel .submit::after {
+  inset: 4px;
+  border-block: 2px solid #fff0a7;
+  background: linear-gradient(
+    #ffe88b 0%,
+    #ffd45c 45%,
+    #f8b72e 50%,
+    #e99b20 100%
+  );
+  box-shadow: inset 0 0 0 2px #bc7c20;
+}
+
+.registrationPanel .submit:hover:not(:disabled) {
+  filter: brightness(1.08) drop-shadow(0 0.3rem 0.17rem #3a26134d);
+}
+
+.registrationPanel .submit:active:not(:disabled) {
+  transform: translateY(2px);
+  filter: brightness(0.98) drop-shadow(0 0.12rem 0.1rem #3a26134d);
+}
+
+.registrationPanel .submit:focus-visible,
+.registrationPanel .visibility:focus-visible {
+  outline: 3px solid #256d9f;
+  outline-offset: 3px;
+}
+
+.registrationPanel .submit:disabled {
+  cursor: wait;
+  filter: saturate(0.7) opacity(0.78);
+}
+
+.registrationPanel .submit > svg {
+  inline-size: 1.22rem;
+  block-size: 1.22rem;
+}
+
+.loadingMark {
+  inline-size: 1.1rem;
+  aspect-ratio: 1;
+  border: 2px solid #805214;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: loading-spin 700ms linear infinite;
+}
+
+@keyframes loading-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.registrationPanel .login {
+  min-block-size: 2.7rem;
+  margin-block-start: 0.25rem;
+  color: #164c79;
+  font-size: 0.98rem;
+  font-weight: 800;
+}
+
+.registrationPanel :is(button, a):focus-visible {
+  outline: 3px solid #256d9f;
+  outline-offset: 3px;
+}
+
+@media (min-width: 52.0625rem) and (max-height: 48rem) {
+  .page {
+    overflow: visible;
+    padding-block: 10rem 1rem;
+  }
+
+  .logo {
+    inline-size: min(16vw, 10rem);
+  }
+
+  .registrationPage .logo {
+    inline-size: min(16vw, 10rem);
+  }
+
+  .parchment {
+    padding-block: 1rem;
+  }
+
+  .eyebrow {
+    margin-block-end: 0.2rem;
+  }
+
+  .subtitle {
+    margin-block: 0.2rem 0.65rem;
+  }
+
+  .parchment form {
+    gap: 0.45rem;
+  }
+
+  .parchment input {
+    min-block-size: 2.5rem;
+  }
+
+  .submit {
+    min-block-size: 2.75rem;
+  }
+
+  .login {
+    min-block-size: 2.25rem;
+    margin-block-start: 0.3rem;
+  }
+
+  .registrationPanel .submit {
+    min-block-size: 3rem;
+  }
+}
+
+@media (max-width: 52rem), (max-aspect-ratio: 1/1) {
+  .page {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 0.35rem;
+    min-block-size: 100svh;
+    overflow: visible;
+    padding: max(0.5rem, env(safe-area-inset-top))
+      max(0.75rem, env(safe-area-inset-right))
+      max(1.2rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .scenery img {
+    object-position: 58% center;
+    filter: brightness(0.75) saturate(0.9);
+  }
+
+  .scenery::after {
+    background: linear-gradient(#10253d35, #182a3c20 35%, #10253d40);
+  }
+
+  .registrationPage .scenery img {
+    object-position: 58% center;
+    filter: brightness(0.86) saturate(0.96);
+  }
+
+  .registrationPage .scenery::after {
+    background: linear-gradient(#10253d20, #182a3c0c 35%, #10253d25);
+  }
+
+  .logo {
+    position: relative;
+    inset: auto;
+    z-index: 1;
+    flex: none;
+    inline-size: min(48vw, 11rem);
+    translate: none;
+  }
+
+  .registrationPage .logo {
+    inline-size: min(52vw, 12.5rem);
+  }
+
+  .travelers {
+    position: relative;
+    z-index: 0;
+    inset: auto;
+    display: flex;
+    flex: none;
+    align-items: end;
+    justify-content: center;
+    gap: 0;
+    inline-size: 100%;
+    block-size: clamp(7.25rem, 23svh, 13rem);
+    overflow: visible;
+  }
+
+  .travelers img {
+    position: relative;
+    inset: auto;
+    inline-size: min(44vw, 12rem);
+    block-size: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+  }
+
+  .registrationPage .travelers {
+    block-size: clamp(8rem, 26svh, 14rem);
+  }
+
+  .registrationPage .travelers img {
+    inline-size: min(48vw, 13rem);
+    margin-inline: -0.65rem;
+  }
+
+  .parchment {
+    flex: none;
+    inline-size: min(100%, 31rem);
+    margin-block-start: 0.2rem;
+    padding: 1.2rem 1.25rem 1.25rem;
+    border-radius: 1.1rem 0.6rem 1.1rem 0.55rem;
+  }
+
+  .parchment h1 {
+    font-size: 1.8rem;
+  }
+
+  .registrationPage .titlePlate {
+    min-block-size: 3.75rem;
+    margin-inline: -0.1rem;
+    padding-inline: 3.1rem;
+  }
+
+  .registrationPage .titleIcon {
+    inset-inline-start: 1rem;
+    inline-size: 2.1rem;
+  }
+
+  .subtitle {
+    margin-block-end: 0.9rem;
+  }
+
+  .parchment form {
+    gap: 0.62rem;
+  }
+
+  .registrationPage .parchment form {
+    gap: 0.72rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .page {
+    padding-inline: max(0.6rem, env(safe-area-inset-left))
+      max(0.6rem, env(safe-area-inset-right));
+  }
+
+  .parchment {
+    padding-inline: 1rem;
+  }
+
+  .eyebrow {
+    font-size: 0.62rem;
+  }
+
+  .registrationPage .titlePlate {
+    padding-inline: 2.5rem;
+  }
+
+  .registrationPage .titlePlate h1 {
+    font-size: 1.5rem;
+  }
+
+  .registrationPage .titleIcon {
+    inset-inline-start: 0.65rem;
+    inline-size: 1.75rem;
+  }
+}
+
+.verificationPage .scenery img {
+  filter: brightness(0.94) saturate(0.98);
+}
+
+.verificationPage .scenery::after {
+  background: linear-gradient(90deg, #10253d20, #19243b08 50%, #10253d20);
+}
+
+.verificationPage .logo {
+  inline-size: min(27vw, 21rem);
+}
+
+.verificationPanel {
+  inline-size: min(100%, 34rem);
+}
+
+.verificationPanel .titlePlate h1 {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+}
+
+.verificationPanel .subtitle {
+  margin-block: 0.7rem 0.55rem;
+}
+
+.otpInfo {
+  margin: 0 auto 1rem;
+  color: #47546a;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.verificationPanel form > label {
+  margin-block-end: -0.35rem;
+}
+
+.otpControl {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: 4.15rem;
+  padding: 0.48rem;
+  border: 1px solid #b17c25;
+  border-radius: 0.65rem;
+  background: linear-gradient(145deg, #f6e5b7, #fff9e6 52%, #eed89f);
+  box-shadow:
+    inset 0 1px 3px #65420d25,
+    0 2px 0 #fff2c4;
+}
+
+.otpControl:focus-within {
+  outline: 3px solid #3277b6;
+  outline-offset: 3px;
+}
+
+.otpControl[data-invalid='true'] {
+  border-color: #9a2626;
+  background: linear-gradient(145deg, #f6d8c8, #fff5e9 52%, #edc5ad);
+}
+
+.otpControl[data-invalid='true'] .otpSlot {
+  border-color: #a64d35;
+}
+
+.otpControl input {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: text;
+}
+
+.otpSlots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.28rem, 1.5vw, 0.55rem);
+  block-size: 100%;
+  pointer-events: none;
+}
+
+.otpSlot {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 3.1rem;
+  place-items: center;
+  border: 1px solid #b4883e;
+  border-radius: 0.4rem;
+  background: linear-gradient(180deg, #fffef7, #f8f0d9);
+  box-shadow: inset 0 1px 3px #5037141c;
+  color: #183f66;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.otpSlot[data-active='true'] {
+  border-color: #d59c2e;
+  box-shadow:
+    inset 0 0 0 1px #f0c65c,
+    0 0 0 2px #f2d78d;
+}
+
+.otpSlot[data-filled='true'] {
+  background: linear-gradient(180deg, #fff7d9, #f3e2b2);
+}
+
+.otpHelp {
+  margin: -0.25rem 0 0.1rem;
+  color: #586273;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.verificationPanel .submit > svg {
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+}
+
+.verificationPanel .otpLink {
+  margin-block-start: 0.05rem;
+}
+
+@media (min-width: 52.0625rem) and (max-height: 48rem) {
+  .verificationPage .logo {
+    inline-size: min(16vw, 10rem);
+  }
+}
+
+@media (max-width: 52rem), (max-aspect-ratio: 1/1) {
+  .verificationPage .scenery img {
+    object-position: 58% center;
+    filter: brightness(0.86) saturate(0.96);
+  }
+
+  .verificationPage .scenery::after {
+    background: linear-gradient(#10253d20, #182a3c0c 35%, #10253d25);
+  }
+
+  .verificationPage .logo {
+    inline-size: min(52vw, 12.5rem);
+  }
+
+  .verificationPage .travelers {
+    block-size: clamp(8rem, 26svh, 14rem);
+  }
+
+  .verificationPage .travelers img {
+    inline-size: min(48vw, 13rem);
+    margin-inline: -0.65rem;
+  }
+
+  .verificationPanel {
+    inline-size: min(100%, 34rem);
+  }
+
+  .verificationPanel .titlePlate {
+    min-block-size: 3.75rem;
+    padding-inline: 3.1rem;
+  }
+
+  .verificationPanel .titleIcon {
+    inset-inline-start: 1rem;
+    inline-size: 2.1rem;
+  }
+
+  .verificationPanel .otpControl {
+    min-block-size: 3.8rem;
+  }
+
+  .verificationPanel .otpSlot {
+    min-block-size: 2.9rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .verificationPanel .titlePlate {
+    padding-inline: 2.5rem;
+  }
+
+  .verificationPanel .titlePlate h1 {
+    font-size: 1.2rem;
+  }
+
+  .verificationPanel .titleIcon {
+    inset-inline-start: 0.65rem;
+    inline-size: 1.75rem;
+  }
+
+  .verificationPanel .otpControl {
+    min-block-size: 3.5rem;
+    padding: 0.4rem;
+  }
+
+  .verificationPanel .otpSlots {
+    gap: 0.28rem;
+  }
+
+  .verificationPanel .otpSlot {
+    min-block-size: 2.65rem;
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .submit,
+  .visibility,
+  .login {
+    transition: filter 120ms ease;
+  }
+}
+
+.recoveryStagePanel {
+  display: grid;
+  gap: 0.68rem;
+}
+
+.recoveryStagePanel .titlePlate h1 {
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+}
+
+.recoveryStagePanel .subtitle {
+  margin-block: 0.5rem 0.45rem;
+}
+
+.recoveryStagePanel form {
+  gap: 0.68rem;
+}
+
+.recoveryStagePanel .otpInfo {
+  margin-block-end: 0.35rem;
+}
+
+.recoveryStagePanel .field {
+  gap: 0.38rem;
+}
+
+.recoveryStagePanel .info {
+  margin-block: 0.1rem 0.2rem;
+}
+
+.recoveryStagePanel .notice {
+  margin-block: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #71935d;
+  border-radius: 0.4rem;
+  background: #f0f7df;
+  color: #285334;
+}
+
+.recoveryStageLinks {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+}
+
+.recoveryStagePanel .back {
+  margin-block-start: 0;
+}
+
+.recoveryStageLogin {
+  min-block-size: 2.75rem;
+  margin-block-start: 0.25rem;
+}
+
+@media (max-width: 22rem) {
+  .recoveryStagePanel .titlePlate {
+    padding-inline: 2.35rem;
+  }
+
+  .recoveryStagePanel .titlePlate h1 {
+    font-size: 1.25rem;
+  }
+}

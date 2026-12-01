@@ -43,3 +43,13 @@ export function authCallbackPath(): string {
   const next = entryReturn('');
   return next ? `/auth?next=${encodeURIComponent(next)}` : '/auth';
 }
+
+export function authLinkCallbackDestination(
+  flow: string | null,
+  next: string | null,
+  origin: string,
+): string | null {
+  if (flow === 'recovery') return '/auth/recover';
+  if (flow !== 'signup') return null;
+  return safeEntryReturn(next, origin) ?? '/journey/create';
+}

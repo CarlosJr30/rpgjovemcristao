@@ -13,19 +13,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const {
   router,
   signIn,
-  signUp,
   getSession,
   getAuthenticatedUser,
   hasPersistedSupabaseSession,
-  continueLocally,
 } = vi.hoisted(() => ({
   router: { replace: vi.fn() },
   signIn: vi.fn(),
-  signUp: vi.fn(),
   getSession: vi.fn(),
   getAuthenticatedUser: vi.fn(),
   hasPersistedSupabaseSession: vi.fn(),
-  continueLocally: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -41,7 +37,6 @@ vi.mock('next/link', () => ({
 vi.mock('../../lib/supabase/auth', () => ({
   signIn,
   signOut: vi.fn(),
-  signUp,
   getSession,
   getAuthenticatedUser,
 }));
@@ -52,8 +47,10 @@ vi.mock('../../lib/supabase/auth-context', () => ({
     session: null,
     user: null,
     isAuthenticated: false,
-    continueLocally,
   }),
+}));
+vi.mock('./registration-screen', () => ({
+  RegistrationScreen: () => <div>Registration screen</div>,
 }));
 
 import { AuthScreen } from './auth-screen';
@@ -80,7 +77,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Auth sign in contract', () => {
-  test('returns an existing player to a validated pending internal destination', async () => {
+  test('returns to a validated pending internal destination', async () => {
     window.history.replaceState(
       {},
       '',
@@ -98,7 +95,82 @@ describe('Auth sign in contract', () => {
     );
   });
 
-  test('does not accept login without a persisted SDK session', async () => {
+  test('renders the styled login fields, subtitle and approved account links', () => {
+    render(<AuthScreen />);
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+    expect(
+      screen.getByText('Acesse sua conta e continue sua Jornada Bíblica.'),
+    ).toBeVisible();
+    expect(screen.getByLabelText('E-mail')).toBeVisible();
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'password');
+    expect(
+      screen.getByRole('link', { name: 'Esqueci minha senha' }),
+    ).toHaveAttribute('href', '/auth/recover');
+    expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute(
+      'href',
+      '/auth?mode=register',
+    );
+  });
+
+  test('validates empty and malformed fields without calling Auth', () => {
+    render(<AuthScreen />);
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Confira seu e-mail e senha.',
+    );
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  test('shows and hides the password independently, then submits the same credentials', async () => {
+    signIn.mockResolvedValue({ data: { user, session: null }, error: null });
+    render(<AuthScreen />);
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'teste@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Senha'), {
+      target: { value: 'senha-segura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar senha' }));
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await waitFor(() =>
+      expect(signIn).toHaveBeenCalledWith('teste@example.com', 'senha-segura'),
+    );
+  });
+
+  test('disables repeated submits while authentication is pending', async () => {
+    let finishSignIn!: (result: {
+      data: { user: null; session: null };
+      error: { status: number };
+    }) => void;
+    signIn.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finishSignIn = resolve;
+        }),
+    );
+    render(<AuthScreen />);
+    fireEvent.change(screen.getByLabelText('E-mail'), {
+      target: { value: 'teste@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Senha'), {
+      target: { value: 'senha-segura' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    const pending = screen.getByRole('button', { name: 'Aguarde…' });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    expect(signIn).toHaveBeenCalledTimes(1);
+    finishSignIn({
+      data: { user: null, session: null },
+      error: { status: 400 },
+    });
+    expect(await screen.findByRole('alert')).toBeVisible();
+  });
+
+  test('does not accept login without persisted SDK session', async () => {
     signIn.mockResolvedValue({ data: { user, session }, error: null });
     getSession.mockResolvedValue(session);
     getAuthenticatedUser.mockResolvedValue(user);
@@ -108,78 +180,13 @@ describe('Auth sign in contract', () => {
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(router.replace).not.toHaveBeenCalled();
   });
-  test('registers name, email and password and verifies a real session before creating the hero', async () => {
-    signUp.mockResolvedValue({ data: { user, session }, error: null });
-    getSession.mockResolvedValue(session);
-    getAuthenticatedUser.mockResolvedValue(user);
-    render(<AuthScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    fireEvent.change(screen.getByLabelText('Nome de exibição'), {
-      target: { value: 'Ana' },
-    });
-    fireEvent.change(screen.getByLabelText('E-mail'), {
-      target: { value: 'ana@example.com' },
-    });
-    fireEvent.change(screen.getByLabelText('Senha'), {
-      target: { value: 'senha-segura' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/journey/create'),
-    );
-    expect(signUp).toHaveBeenCalledWith(
-      'ana@example.com',
-      'senha-segura',
-      'Ana',
-    );
-    expect(getAuthenticatedUser).toHaveBeenCalledTimes(1);
-  });
 
-  test('does not pretend registration authenticated when confirmation is still required', async () => {
-    signUp.mockResolvedValue({ data: { user, session: null }, error: null });
-    render(<AuthScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    fireEvent.change(screen.getByLabelText('Nome de exibição'), {
-      target: { value: 'Ana' },
-    });
-    fireEvent.change(screen.getByLabelText('E-mail'), {
-      target: { value: 'ana@example.com' },
-    });
-    fireEvent.change(screen.getByLabelText('Senha'), {
-      target: { value: 'senha-segura' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Cadastro recebido.',
-    );
-    expect(router.replace).not.toHaveBeenCalled();
-    expect(getAuthenticatedUser).not.toHaveBeenCalled();
-  });
-
-  test('rejects a malformed email before sending a registration request', async () => {
-    render(<AuthScreen />);
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    fireEvent.change(screen.getByLabelText('Nome de exibição'), {
-      target: { value: 'Ana' },
-    });
-    fireEvent.change(screen.getByLabelText('E-mail'), {
-      target: { value: 'ana-invalid' },
-    });
-    fireEvent.change(screen.getByLabelText('Senha'), {
-      target: { value: 'senha-segura' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(screen.getByRole('alert')).toBeVisible();
-    expect(signUp).not.toHaveBeenCalled();
-  });
   test('navigates only after signIn, getSession, getUser and storage agree', async () => {
     signIn.mockResolvedValue({ data: { user, session }, error: null });
     getSession.mockResolvedValue(session);
     getAuthenticatedUser.mockResolvedValue(user);
     render(<AuthScreen />);
-
     submitSignIn();
-
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
     expect(getSession).toHaveBeenCalledTimes(1);
     expect(getAuthenticatedUser).toHaveBeenCalledTimes(1);
@@ -188,9 +195,7 @@ describe('Auth sign in contract', () => {
   test('does not navigate when signIn returns no session', async () => {
     signIn.mockResolvedValue({ data: { user, session: null }, error: null });
     render(<AuthScreen />);
-
     submitSignIn();
-
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível entrar.',
     );
@@ -198,16 +203,26 @@ describe('Auth sign in contract', () => {
     expect(getSession).not.toHaveBeenCalled();
   });
 
-  test('offers only account actions and never enables local-only entry', () => {
+  test('preserves the return path when opening registration', () => {
+    window.history.replaceState(
+      {},
+      '',
+      '/auth?next=%2Fjourney%2Fguild%3Fcode%3Dtest-invite',
+    );
     render(<AuthScreen />);
+    expect(screen.getByRole('link', { name: 'Criar Conta' })).toHaveAttribute(
+      'href',
+      '/auth?mode=register&next=%2Fjourney%2Fguild%3Fcode%3Dtest-invite',
+    );
+  });
+
+  test('routes explicit registration mode to the new flow and keeps recovery', () => {
+    const { unmount } = render(<AuthScreen />);
     expect(
-      screen.queryByRole('button', { name: /somente neste navegador/i }),
-    ).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
-    expect(
-      screen.queryByRole('button', { name: /somente neste navegador/i }),
-    ).toBeNull();
-    expect(continueLocally).not.toHaveBeenCalled();
-    expect(router.replace).not.toHaveBeenCalled();
+      screen.getByRole('link', { name: 'Esqueci minha senha' }),
+    ).toHaveAttribute('href', '/auth/recover');
+    unmount();
+    render(<AuthScreen initialMode="signUp" />);
+    expect(screen.getByText('Registration screen')).toBeVisible();
   });
 });
