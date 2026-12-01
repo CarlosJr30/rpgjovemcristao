@@ -45,7 +45,7 @@ vi.mock('@rpg/ui', () => ({
 }));
 vi.mock('../components/official-traveler-portrait', () => ({
   OfficialTravelerPortrait: ({ identity }: { identity: string }) => (
-    <img alt="Official traveler" data-identity={identity} />
+    <div role="img" aria-label="Official traveler" data-identity={identity} />
   ),
 }));
 vi.mock('../components/shell', () => ({
@@ -95,7 +95,7 @@ describe('CreateScreen auth guard', () => {
     };
     render(<CreateScreen selectedGender='female' />);
     expect(screen.getByLabelText('Nome do Viajante')).toBeVisible();
-    expect(screen.getByAltText('Official traveler')).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'Official traveler' })).toHaveAttribute(
       'data-identity',
       'female',
     );

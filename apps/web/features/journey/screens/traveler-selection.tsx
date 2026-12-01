@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import authStyles from '../../auth/registration-screen.module.css';
 import { entryReturn } from '../../../lib/supabase/auth-return';
 import { JOURNEY_ROUTES as routes } from '../data/campaign';
@@ -17,19 +17,38 @@ import { OfficialTravelerPortrait } from '../components/official-traveler-portra
 import styles from './traveler-selection.module.css';
 
 const travelers: readonly TravelerIdentity[] = ['male', 'female'];
+const selectionListeners = new Set<() => void>();
+
+function subscribeToSelection(listener: () => void) {
+  selectionListeners.add(listener);
+  return () => selectionListeners.delete(listener);
+}
+
+function getSelectionSnapshot(): TravelerIdentity | null {
+  if (typeof window === 'undefined') return null;
+  const stored = window.sessionStorage.getItem(SELECTED_TRAVELER_SESSION_KEY);
+  return isTravelerIdentity(stored) ? stored : null;
+}
+
+function getServerSelectionSnapshot(): null {
+  return null;
+}
+
+function saveSelection(identity: TravelerIdentity) {
+  window.sessionStorage.setItem(SELECTED_TRAVELER_SESSION_KEY, identity);
+  selectionListeners.forEach((listener) => listener());
+}
 
 export function TravelerSelectionScreen() {
   const router = useRouter();
-  const [selected, setSelected] = useState<TravelerIdentity | null>(null);
-
-  useEffect(() => {
-    const stored = window.sessionStorage.getItem(SELECTED_TRAVELER_SESSION_KEY);
-    if (isTravelerIdentity(stored)) setSelected(stored);
-  }, []);
+  const selected = useSyncExternalStore(
+    subscribeToSelection,
+    getSelectionSnapshot,
+    getServerSelectionSnapshot,
+  );
 
   function select(identity: TravelerIdentity) {
-    setSelected(identity);
-    window.sessionStorage.setItem(SELECTED_TRAVELER_SESSION_KEY, identity);
+    saveSelection(identity);
   }
 
   function continueToCustomization() {

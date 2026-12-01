@@ -2,7 +2,7 @@
 ID: TASK-0127
 TITLE: Add male/female official traveler selection before existing customization
 PRIORITY: P1 High
-STATUS: VALIDATING (owner approved; commit, CI and Vercel TEST Preview pending)
+STATUS: VALIDATING (owner approved; lint correction pending push, final CI and Vercel TEST Preview pending)
 SCOPE: `apps/web/features/journey/screens/traveler-selection.tsx`, focused CSS, `/journey/select` route, existing `/journey/create` handoff, canonical route catalog, ASSET-007 traveler visuals, focused tests, `build/rpg2-005-traveler-selection/`, task docs/checklist/memory.
 OUT_OF_SCOPE: Authentication implementation/provider/confirmation mechanics, schema/migrations/remote data, production/deployment, gameplay, new/generated art, rejected 3D candidates, parallel traveler/avatar persistence, forcing existing travelers through onboarding.
 DEPENDENCIES: Approved ASSET-007 HD pack (available in repository and already shipped under `public/assets/journey/home-entry/`); existing canonical `registerTraveler` / Traveler avatar gender.
@@ -36,7 +36,9 @@ DEFINITION_OF_DONE: Focused behavior and existing-Traveler preservation are evid
 - [x] Inspect desktop selector in the local browser: title and logo are separated, character images and captions do not overlap, and selection visibly highlights the chosen official character.
 - [x] Owner explicitly approved local visual and functional homologation of RPG2-005-R1; no new captures requested.
 - [x] Confirmed Vercel TEST is the intended isolated project; exact branch Preview variables were absent and are being configured for this branch only.
-- [ ] Commit and push scoped RPG2-005 changes; await required CI for the exact SHA.
+- [x] First scoped implementation commit pushed as `8b5914ad`; unit tests, release protocol, demo isolation, RSC regression and both isolated PostgreSQL jobs passed. CI lint failed on two issues in changed files.
+- [x] Corrected React session-selection hydration and the test portrait mock; focused ESLint on both affected files passed.
+- [ ] Push lint correction and await required CI for the final exact SHA.
 - [ ] Publish and verify the matching Vercel TEST Preview after CI passes; report any required Supabase TEST redirect.
 
 ## Current status
