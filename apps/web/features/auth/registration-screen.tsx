@@ -51,6 +51,7 @@ export function RegistrationScreen({
 }) {
   const router = useRouter();
   const [step, setStep] = useState<RegistrationStep>('form');
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
@@ -74,7 +75,12 @@ export function RegistrationScreen({
     event.preventDefault();
     setError(null);
     setNotice(null);
+    const normalizedDisplayName = displayName.trim();
     const normalizedEmail = email.trim();
+    if (normalizedDisplayName.length < 2 || normalizedDisplayName.length > 50) {
+      setError('Informe um nome de exibição entre 2 e 50 caracteres.');
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError('Informe um e-mail válido.');
       return;
@@ -92,8 +98,18 @@ export function RegistrationScreen({
     try {
       const result =
         emailFlowMode === 'link'
-          ? await signUp(normalizedEmail, password, signupCallbackUrl())
-          : await signUp(normalizedEmail, password);
+          ? await signUp(
+              normalizedEmail,
+              password,
+              signupCallbackUrl(),
+              normalizedDisplayName,
+            )
+          : await signUp(
+              normalizedEmail,
+              password,
+              undefined,
+              normalizedDisplayName,
+            );
       if (result.error) {
         if (serviceStatus(result.error) === 429) {
           setError('Muitas tentativas. Aguarde um pouco e tente novamente.');
@@ -313,6 +329,36 @@ export function RegistrationScreen({
             </div>
             <p className={styles.subtitle}>Comece sua Jornada Bíblica</p>
             <form onSubmit={submitRegistration} noValidate>
+              <div className={styles.field}>
+                <label htmlFor="registration-display-name">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 21v-1a8 8 0 0 1 16 0v1Z" />
+                  </svg>
+                  Nome de exibição
+                </label>
+                <span className={styles.inputShell}>
+                  <input
+                    id="registration-display-name"
+                    type="text"
+                    name="displayName"
+                    minLength={2}
+                    maxLength={50}
+                    autoComplete="name"
+                    value={displayName}
+                    onChange={(event) => setDisplayName(event.target.value)}
+                    required
+                  />
+                </span>
+              </div>
               <div className={styles.field}>
                 <label htmlFor="registration-email">
                   <svg

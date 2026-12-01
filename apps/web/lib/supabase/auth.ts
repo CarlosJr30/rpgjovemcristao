@@ -5,11 +5,21 @@ export const signUp = async (
   email: string,
   password: string,
   emailRedirectTo?: string,
+  displayName?: string,
 ) =>
   getSupabaseBrowserClient().auth.signUp({
     email,
     password,
-    ...(emailRedirectTo ? { options: { emailRedirectTo } } : {}),
+    ...(emailRedirectTo || displayName
+      ? {
+          options: {
+            ...(emailRedirectTo ? { emailRedirectTo } : {}),
+            ...(displayName
+              ? { data: { display_name: displayName.trim() } }
+              : {}),
+          },
+        }
+      : {}),
   });
 
 export const verifySignupEmailOtp = async (email: string, token: string) =>

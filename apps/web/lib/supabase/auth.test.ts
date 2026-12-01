@@ -35,6 +35,24 @@ describe('Supabase signup and confirmation request shapes', () => {
     });
   });
 
+  test('stores the trimmed display name while retaining the signup callback', async () => {
+    const emailRedirectTo = 'https://preview.example/auth/callback?flow=signup';
+    await signUp(
+      'ana@example.com',
+      'unused-test-password',
+      emailRedirectTo,
+      ' Ana ',
+    );
+    expect(mocks.signUp).toHaveBeenCalledWith({
+      email: 'ana@example.com',
+      password: 'unused-test-password',
+      options: {
+        emailRedirectTo,
+        data: { display_name: 'Ana' },
+      },
+    });
+  });
+
   test('keeps OTP signup payload and verification type unchanged', async () => {
     await signUp('ana@example.com', 'unused-test-password');
     await verifySignupEmailOtp('ana@example.com', '000000');

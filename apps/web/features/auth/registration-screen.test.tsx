@@ -64,6 +64,9 @@ const user = {
 const session = { user };
 
 function fillRegistrationForm(email = 'ana@example.com') {
+  fireEvent.change(screen.getByLabelText('Nome de exibição'), {
+    target: { value: 'Ana da Silva' },
+  });
   fireEvent.change(screen.getByLabelText('E-mail'), {
     target: { value: email },
   });
@@ -92,9 +95,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('registration and signup email OTP', () => {
-  test('renders the three requested fields, official artwork and login link', () => {
+  test('renders the signup fields, official artwork and login link', () => {
     render(<RegistrationScreen emailFlowMode="otp" />);
     expect(screen.getByRole('heading', { name: 'Criar Conta' })).toBeVisible();
+    expect(screen.getByLabelText('Nome de exibição')).toBeVisible();
     expect(screen.getByLabelText('E-mail')).toBeVisible();
     expect(screen.getByLabelText('Senha')).toHaveAttribute('type', 'password');
     expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute(
@@ -124,6 +128,7 @@ describe('registration and signup email OTP', () => {
       screen.queryByLabelText('Código de confirmação'),
     ).not.toBeInTheDocument();
     const callback = signUp.mock.calls[0][2] as string;
+    expect(signUp.mock.calls[0][3]).toBe('Ana da Silva');
     expect(callback).toContain('/auth/callback?flow=signup');
     expect(callback).toContain('next=%2Fjourney%2Fcreate');
 
@@ -245,7 +250,7 @@ describe('registration and signup email OTP', () => {
     expect(signUp).not.toHaveBeenCalled();
   });
 
-  test('toggles password visibility and sends only email and password to Supabase', async () => {
+  test('toggles password visibility and sends credentials with display name', async () => {
     render(<RegistrationScreen emailFlowMode="otp" />);
     fillRegistrationForm();
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar senha' }));
@@ -273,7 +278,12 @@ describe('registration and signup email OTP', () => {
     signUp.mockResolvedValue({ data: { user, session: null }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Criar Conta' }));
     await screen.findByLabelText('Código de confirmação');
-    expect(signUp).toHaveBeenCalledWith('ana@example.com', 'senha-segura');
+    expect(signUp).toHaveBeenCalledWith(
+      'ana@example.com',
+      'senha-segura',
+      undefined,
+      'Ana da Silva',
+    );
     expect(router.replace).not.toHaveBeenCalled();
     expect(getAuthenticatedUser).not.toHaveBeenCalled();
   });
