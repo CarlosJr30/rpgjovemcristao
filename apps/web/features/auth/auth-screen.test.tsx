@@ -13,15 +13,24 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const {
   router,
   signIn,
+  signOut,
   getSession,
   getAuthenticatedUser,
   hasPersistedSupabaseSession,
+  authState,
 } = vi.hoisted(() => ({
   router: { replace: vi.fn() },
   signIn: vi.fn(),
+  signOut: vi.fn(),
   getSession: vi.fn(),
   getAuthenticatedUser: vi.fn(),
   hasPersistedSupabaseSession: vi.fn(),
+  authState: {
+    status: 'signedOut' as string,
+    session: null as { user: { id: string } } | null,
+    user: null as { id: string; email?: string } | null,
+    isAuthenticated: false,
+  },
 }));
 
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
@@ -36,18 +45,13 @@ vi.mock('next/link', () => ({
 }));
 vi.mock('../../lib/supabase/auth', () => ({
   signIn,
-  signOut: vi.fn(),
+  signOut,
   getSession,
   getAuthenticatedUser,
 }));
 vi.mock('../../lib/supabase/client', () => ({ hasPersistedSupabaseSession }));
 vi.mock('../../lib/supabase/auth-context', () => ({
-  useAuth: () => ({
-    status: 'signedOut',
-    session: null,
-    user: null,
-    isAuthenticated: false,
-  }),
+  useAuth: () => authState,
 }));
 vi.mock('./registration-screen', () => ({
   RegistrationScreen: () => <div>Registration screen</div>,
@@ -71,6 +75,11 @@ const submitSignIn = () => {
 beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState({}, '', '/auth');
+  authState.status = 'signedOut';
+  authState.session = null;
+  authState.user = null;
+  authState.isAuthenticated = false;
+  signOut.mockResolvedValue({ error: null });
   hasPersistedSupabaseSession.mockReturnValue(true);
 });
 
@@ -110,6 +119,34 @@ describe('Auth sign in contract', () => {
       'href',
       '/auth?mode=register',
     );
+  });
+
+  test('renders the connected account screen and preserves both actions', async () => {
+    const connectedUser = { id: user.id, email: 'ana@example.com' };
+    const connectedSession = { user: connectedUser };
+    authState.status = 'signedIn';
+    authState.session = connectedSession;
+    authState.user = connectedUser;
+    authState.isAuthenticated = true;
+
+    render(<AuthScreen />);
+
+    expect(
+      screen.getByRole('heading', { name: 'Conta Conectada' }),
+    ).toBeVisible();
+    expect(screen.getByText('ana@example.com')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Voltar ao jogo' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao jogo' }));
+    expect(router.replace).toHaveBeenCalledWith('/');
+
+    router.replace.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    await waitFor(() => expect(signOut).toHaveBeenCalledOnce());
+    expect(router.replace).toHaveBeenCalledWith('/');
   });
 
   test('validates empty and malformed fields without calling Auth', () => {

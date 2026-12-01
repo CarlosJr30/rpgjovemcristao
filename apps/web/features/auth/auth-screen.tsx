@@ -19,6 +19,102 @@ import { RegistrationScreen } from './registration-screen';
 
 type Mode = 'signIn' | 'signUp';
 
+export function ConnectedAccountScreen({
+  email,
+  onBack,
+  onSignOut,
+}: {
+  email: string;
+  onBack: () => void;
+  onSignOut: () => void | Promise<void>;
+}) {
+  return (
+    <main className={styles.loginPage} aria-labelledby="connected-title">
+      <div className={styles.loginScenery} aria-hidden="true">
+        <Image
+          src="/assets/journey/home-entry/cenario.png"
+          alt=""
+          fill
+          sizes="100vw"
+          priority
+        />
+      </div>
+      <Link
+        className={styles.loginLogo}
+        href="/"
+        aria-label="RPG Jovem Crist&#227;o, in&#237;cio"
+      >
+        <Image
+          src="/assets/journey/home-entry/logotipo.png"
+          alt="RPG Jovem Crist&#227;o"
+          width={1536}
+          height={1024}
+          priority
+        />
+      </Link>
+      <div className={styles.loginTravelers} aria-hidden="true">
+        <Image
+          className={styles.loginTravelerBlue}
+          src="/assets/journey/home-entry/viajante-azul.png"
+          alt=""
+          width={1024}
+          height={1536}
+          priority
+        />
+        <Image
+          className={styles.loginTravelerRed}
+          src="/assets/journey/home-entry/viajante-vermelha.png"
+          alt=""
+          width={1024}
+          height={1536}
+          priority
+        />
+      </div>
+      <section className={styles.loginPanel} aria-labelledby="connected-title">
+        <span
+          className={`${styles.loginCorner} ${styles.loginCornerTopLeft}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.loginCorner} ${styles.loginCornerTopRight}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.loginCorner} ${styles.loginCornerBottomLeft}`}
+          aria-hidden="true"
+        />
+        <span
+          className={`${styles.loginCorner} ${styles.loginCornerBottomRight}`}
+          aria-hidden="true"
+        />
+        <div className={styles.loginTitlePlate}>
+          <h1 id="connected-title">Conta Conectada</h1>
+        </div>
+        <p className={styles.loginSubtitle}>
+          Sua conta est&#225; conectada como
+          <strong className={styles.connectedEmail}>{email}</strong>
+        </p>
+        <div className={styles.connectedActions}>
+          <button
+            className={`${styles.connectedButton} ${styles.connectedPrimary}`}
+            type="button"
+            onClick={onBack}
+          >
+            Voltar ao jogo
+          </button>
+          <button
+            className={`${styles.connectedButton} ${styles.connectedSecondary}`}
+            type="button"
+            onClick={onSignOut}
+          >
+            Sair da conta
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
 function registrationHref() {
   const next = new URLSearchParams(window.location.search).get('next');
   return next
@@ -99,31 +195,16 @@ function SignInScreen({ inviteToken }: { inviteToken?: string }) {
 
   if (auth.status === 'signedIn') {
     return (
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <p className={styles.eyebrow}>CONTA ONLINE</p>
-          <h1>Sua conta está conectada</h1>
-          <p>{auth.user.email}</p>
-          <button
-            type="button"
-            onClick={async () => {
-              const result = await signOut();
-              if (!result.error) router.replace('/');
-            }}
-          >
-            Sair da conta
-          </button>
-          <button
-            type="button"
-            onClick={() => router.replace(entryReturn('/'))}
-          >
-            Voltar ao jogo
-          </button>
-        </section>
-      </main>
+      <ConnectedAccountScreen
+        email={auth.user.email ?? ''}
+        onBack={() => router.replace(entryReturn('/'))}
+        onSignOut={async () => {
+          const result = await signOut();
+          if (!result.error) router.replace('/');
+        }}
+      />
     );
   }
-
   return (
     <main className={styles.loginPage} aria-labelledby="auth-title">
       <div className={styles.loginScenery} aria-hidden="true">

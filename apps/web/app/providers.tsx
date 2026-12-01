@@ -30,6 +30,9 @@ function AuthGate({ children }: { children: ReactNode }) {
     router.replace(next ? `/auth?next=${encodeURIComponent(next)}` : '/auth');
   }, [auth.status, pathname, router]);
   if (auth.status === 'loading') {
+    // Let the callback capture the URL response before the provider's boot
+    // session lookup lets Supabase consume and clear its fragment.
+    if (pathname === '/auth/callback') return children;
     return (
       <main aria-busy="true" aria-live="polite">
         <p>Preparando sua jornada…</p>

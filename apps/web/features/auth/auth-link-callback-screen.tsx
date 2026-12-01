@@ -7,10 +7,7 @@ import { useEffect, useState } from 'react';
 import { authLinkCallbackDestination } from '../../lib/supabase/auth-return';
 import { getAuthenticatedUser, getSession } from '../../lib/supabase/auth';
 import { AUTH_EMAIL_FLOW_MODE } from '../../lib/supabase/auth-email-flow';
-import {
-  getSupabaseBrowserClient,
-  hasPersistedSupabaseSession,
-} from '../../lib/supabase/client';
+import { hasPersistedSupabaseSession } from '../../lib/supabase/client';
 import styles from './registration-screen.module.css';
 
 const art = '/assets/journey/home-entry';
@@ -37,23 +34,25 @@ export function AuthLinkCallbackScreen() {
 
     const finish = async () => {
       try {
-        if (!destination || !hasSupabaseImplicitResponse)
-          throw new Error('invalid-link-response');
-        if (flow === 'signup' && AUTH_EMAIL_FLOW_MODE !== 'link')
-          throw new Error('wrong-email-flow');
-
-        // The browser SDK consumes the Supabase link response and persists its session.
-        await getSupabaseBrowserClient().auth.getSession();
-        const [session, user] = await Promise.all([
-          getSession(),
-          getAuthenticatedUser(),
-        ]);
+        // getSession waits for the browser SDK's automatic URL initialization.
+        // A successful implicit response clears its fragment only after the
+        // token is verified and the resulting session is persisted.
+        const session = await getSession();
         if (
+          !destination ||
+          !hasSupabaseImplicitResponse ||
+          (callbackUrl.hash && window.location.hash === callbackUrl.hash) ||
+          (flow === 'signup' && AUTH_EMAIL_FLOW_MODE !== 'link') ||
           !session ||
+          !hasPersistedSupabaseSession()
+        )
+          throw new Error('invalid-confirmed-session');
+
+        const user = await getAuthenticatedUser();
+        if (
           !user ||
           user.is_anonymous ||
           session.user.id !== user.id ||
-          !hasPersistedSupabaseSession() ||
           (flow === 'signup' && !user.email_confirmed_at)
         )
           throw new Error('invalid-confirmed-session');
@@ -124,7 +123,11 @@ export function AuthLinkCallbackScreen() {
         className={`${styles.parchment} ${styles.registrationPanel} ${styles.verificationPanel}`}
       >
         <div className={styles.titlePlate}>
-          <h1>{error ? 'Não foi possível confirmar' : 'Confirmar E-mail'}</h1>
+          <h1>
+            {error
+              ? 'Não foi possível confirmar'
+              : 'Validando sua solicita\u00e7\u00e3o.'}
+          </h1>
         </div>
         {error ? (
           <>
@@ -136,9 +139,14 @@ export function AuthLinkCallbackScreen() {
             </Link>
           </>
         ) : (
-          <p className={styles.notice} role="status">
-            Validando o link recebido…
-          </p>
+          <div className={styles.notice} role="status">
+            <span className={styles.loadingMark} aria-hidden="true" />
+            <span>
+              {
+                'Aguarde enquanto confirmamos sua solicita\u00e7\u00e3o com seguran\u00e7a.'
+              }
+            </span>
+          </div>
         )}
       </section>
     </main>

@@ -1,4 +1,4 @@
-﻿# RPG2-003 â€” Cadastro e confirmaÃ§Ã£o por e-mail
+# RPG2-003 â€” Cadastro e confirmaÃ§Ã£o por e-mail
 
 **Estado:** implementaÃ§Ã£o local validada. R1/R2 visualmente aprovados pelo usuÃ¡rio no pedido R3; R3 concluÃ­do tecnicamente local e aguarda homologaÃ§Ã£o visual. ConfiguraÃ§Ã£o/Auth remoto, riscos e gates documentados abaixo permanecem pendentes.
 **Branch:** `codex/rpg2-003-account-registration`
@@ -187,3 +187,26 @@ Auditoria atual: `npm audit` mostra 0 altas, 0 crÃ­ticas e 13 moderadas (cadei
 - Recebimento e utilizaÃ§Ã£o de links reais continuam pendentes. Redirect allow-list/template real tambÃ©m nÃ£o foi inspecionada; antes da publicaÃ§Ã£o TEST, confirmar no Dashboard que o redirect `/auth/callback` estÃ¡ permitido e que o template nativo efetivamente retorna o fragmento implÃ­cito esperado. Se o template retornar query code PKCE, a implementaÃ§Ã£o atual vai rejeitar o callback atÃ© compatibilizaÃ§Ã£o autorizada. Supabase/Vercel remoto e produÃ§Ã£o intactos; zero custo adicional; sem commit/push/merge/deployment.
 
 ProntidÃ£o: cÃ³digo local de R6 concluÃ­do; aguardar autorizaÃ§Ã£o especÃ­fica para RPG2-003-R7. O R7 deve verificar variÃ¡veis Preview e executar a publicaÃ§Ã£o TEST conforme autorizaÃ§Ã£o prÃ³pria, sem presumir aprovaÃ§Ã£o real do e-mail.
+
+## RPG2-003-R7 -- Publicacao TEST (01/12/2026)
+
+STATUS: PARTIAL -- deploy TEST publicado e CI aprovado; allow-list/templates Auth do Supabase e recebimento real continuam pendentes de verificacao administrativa/homologacao.
+
+Branch `codex/rpg2-003-account-registration`; SHA publicado `a623917f81a211609c467ae3590af9eb50d48d56`. Commits: `46c8bfc` (implementacoes R1-R6/dependencias/diretriz), `8171925` e `73b5ff1` (seletor/titulo do gate UI alinhados a interface), `a623917` (restaurado Nome de exibicao e `user_metadata.display_name` que existiam na baseline). A baseline R6 tinha campo ausente no cadastro refatorado; restauracao validada com 19 testes focados PASS. CI no SHA final: Testes/lint/tipos/build PASS; RSC/mobile PASS; PostgreSQL governanca010A PASS; PostgreSQL STORY-007 PASS; gate Preview SHA aprovado foi SKIPPED por nao aplicavel. Nenhuma suite completa foi repetida localmente.
+
+Vercel TEST `prj_qKzjXMVXwiVpGlU66SoTA71mStXX`: deployment `dpl_8qa5tnsp9Bdqjdm7mkHMcXz9sFPi`, `READY`, Preview (`target=null`), branch/SHA conferidos. URL: `https://rpgjovemcristao-test-p4p132kqh-carlos-junior-s-projects.vercel.app/`. Criado pela API sem parametro `target`, apos confirmar que nao havia deploy para o SHA. Variaveis Preview `NEXT_PUBLIC_CREATION_CHECKPOINTS`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` copiadas da configuracao TEST aprovada e escopadas somente a branch atual; sem imprimir valores. Home, `/auth`, `/auth?mode=register`, `/auth/recover` retornaram HTTP 200. `cenario.png`, `logotipo.png`, `viajante-azul.png`, `viajante-vermelha.png` retornaram HTTP 200 e `image/png`. O gate UI/RSC completo passou no CI. Sem envio de formulario/email real.
+
+Supabase TEST `wkdvdzfkbwvhyjmamrsg` segue `ACTIVE_HEALTHY`; nenhuma alteracao no banco, Auth, templates ou Storage. A integracao nao permite ler Auth URL Configuration/templates. Antes da homologacao real, no Dashboard Supabase TEST, adicionar allow-list especifica para o host deste preview e os callbacks `/auth/callback?flow=signup*`, `/auth/callback?flow=recovery` e retorno legado `/auth/recover`; nao usar wildcard de host. Confirmar template nativo compatível com callback implicito/hash do SDK (`flowType` default); template retornando PKCE `code` permanece nao suportado. Nao modificar SMTP/templates nem desabilitar confirmacao. Homologacao manual do usuario deve testar cadastro, login, recuperacao e recebimento de email; nenhum segredo/codigo deve ser enviado pelo chat.
+
+Producao, `main` e preview anterior `https://rpgjovemcristao-test-bfappnowm-carlos-junior-s-projects.vercel.app/` preservados. Nenhum plano/servico pago/SMTP criado; equipe Vercel continua Hobby, sem custo adicional identificado. RPG2-004 nao iniciado. Aguardar allow-list/template e homologacao manual do usuario.
+
+## 2026-12-01 -- RPG2-003-R8-R9 local corrections awaiting visual approval
+
+R8 cause confirmed: AuthGate hid `/auth/callback` until AuthProvider completed its boot `getSession()`. Supabase auto-initialized the implicit callback during that boot lookup, verified/persisted the session, cleared the URL fragment, then emitted the auth event. The callback component mounted afterward and misread the cleared fragment as an invalid link. Fix: callback renders during provider loading, waits for SDK initialization via `getSession()`, and only routes after validating the original signup/recovery response, fragment consumption, persisted session, server-verified matching nonanonymous identity, signup email confirmation, and safe internal destination. A real failure shows the themed invalid/expired state only after SDK initialization settles; interim themed message and spinner are present. LINK default and OTP option remain unchanged.
+
+R9: signed-in account screen now uses approved home-entry scenery, logo, both travelers, parchment panel, blue/gold heading and gold controls. Shows account email; `Voltar ao jogo` remains primary and both button actions are preserved. Desktop and mobile captures inspected; all four official assets loaded and no horizontal overflow. Captures: `build/task-0125-r8-r9/account-connected-desktop.png` and `build/task-0125-r8-r9/account-connected-mobile.png`.
+
+Focused validation after the final component extraction/formatting: 3 files, 19/19 tests PASS (callback initialization, real invalid callback, provider loading, signed-in controls included); targeted ESLint PASS. App TypeScript check PASS (`next typegen` and `tsc --noEmit`). No full suite, E2E, Supabase, production, commit, push, or deployment performed. R8/R9 remain local and await user's visual approval before publication. TASK-0125 details and report updated; RPG2-004 not started.
+## RPG2-003-FINAL approval and publication
+
+On 2026-12-01 the user explicitly approved the R9 Conta Conectada desktop/mobile visuals. Authorization now covers committing and pushing R8-R9 to `codex/rpg2-003-account-registration`, waiting for mandatory CI, then publishing that SHA only to Vercel TEST after required gates pass. Preserve main/production, prior preview, TEST Supabase, LINK default, and OTP option. Await quick user homologation after publication before closing RPG2-003.

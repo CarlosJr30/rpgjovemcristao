@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   router: { replace: vi.fn() },
-  authGetSession: vi.fn(),
   getSession: vi.fn(),
   getAuthenticatedUser: vi.fn(),
   hasPersistedSupabaseSession: vi.fn(),
@@ -34,9 +33,6 @@ vi.mock('../../lib/supabase/auth', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 vi.mock('../../lib/supabase/client', () => ({
-  getSupabaseBrowserClient: () => ({
-    auth: { getSession: mocks.authGetSession },
-  }),
   hasPersistedSupabaseSession: mocks.hasPersistedSupabaseSession,
 }));
 
@@ -57,8 +53,14 @@ beforeEach(() => {
   setCallbackUrl(
     '/auth/callback?flow=signup&next=%2Fjourney%2Fcreate#access_token=redacted&refresh_token=redacted&type=signup',
   );
-  mocks.authGetSession.mockResolvedValue({ data: { session }, error: null });
-  mocks.getSession.mockResolvedValue(session);
+  mocks.getSession.mockImplementation(async () => {
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search,
+    );
+    return session;
+  });
   mocks.getAuthenticatedUser.mockResolvedValue(user);
   mocks.hasPersistedSupabaseSession.mockReturnValue(true);
 });
@@ -66,6 +68,54 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Supabase email link callback', () => {
+  test('keeps a themed loading state until SDK session initialization resolves', async () => {
+    let resolveSession!: (value: typeof session) => void;
+    mocks.getSession.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSession = resolve;
+        }),
+    );
+    render(<AuthLinkCallbackScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Validando sua solicita\u00e7\u00e3o.',
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Aguarde enquanto confirmamos sua solicita\u00e7\u00e3o com seguran\u00e7a.',
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    window.history.replaceState(
+      {},
+      '',
+      window.location.pathname + window.location.search,
+    );
+    resolveSession(session);
+    await waitFor(() =>
+      expect(mocks.router.replace).toHaveBeenCalledWith('/journey/create'),
+    );
+  });
+
+  test('shows an error only after the SDK finishes without consuming an invalid response', async () => {
+    mocks.getSession.mockResolvedValueOnce(null);
+    render(<AuthLinkCallbackScreen />);
+
+    expect(
+      screen.getByRole('heading', {
+        name: 'Validando sua solicita\u00e7\u00e3o.',
+      }),
+    ).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Este link \u00e9 inv\u00e1lido ou expirou.',
+    );
+    expect(mocks.getAuthenticatedUser).not.toHaveBeenCalled();
+    expect(mocks.router.replace).not.toHaveBeenCalled();
+  });
+
   test('validates the persisted confirmed identity before routing signup', async () => {
     render(<AuthLinkCallbackScreen />);
     await waitFor(() =>
@@ -82,7 +132,7 @@ describe('Supabase email link callback', () => {
     );
     render(<AuthLinkCallbackScreen />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Este link é inválido ou expirou.',
+      'Este link \u00e9 inv\u00e1lido ou expirou.',
     );
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
@@ -103,7 +153,7 @@ describe('Supabase email link callback', () => {
     );
     render(<AuthLinkCallbackScreen />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Este link é inválido ou expirou.',
+      'Este link \u00e9 inv\u00e1lido ou expirou.',
     );
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
@@ -115,7 +165,7 @@ describe('Supabase email link callback', () => {
     );
     render(<AuthLinkCallbackScreen />);
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Este link é inválido ou expirou.',
+      'Este link \u00e9 inv\u00e1lido ou expirou.',
     );
     expect(mocks.router.replace).not.toHaveBeenCalled();
   });
