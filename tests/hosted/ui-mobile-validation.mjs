@@ -270,7 +270,7 @@ try {
         .getByRole('link', { name: 'Criar Conta', exact: true })
         .click();
       await expect(
-        page.getByRole('heading', { name: 'Criar conta', exact: true }),
+        page.getByRole('heading', { name: 'Criar Conta', exact: true }),
       ).toBeVisible();
       await expect(page.getByLabel('Nome de exibição')).toBeVisible();
       check(
