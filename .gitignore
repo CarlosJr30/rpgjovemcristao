@@ -5,6 +5,8 @@
 
 # Dependências e saídas geradas
 node_modules/
+.venv/
+dev-assets/rpg2-004/.venv/
 .qa-node-modules-link/
 .npm-cache/
 .next/

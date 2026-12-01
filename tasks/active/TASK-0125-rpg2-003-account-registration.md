@@ -146,3 +146,19 @@ Focused validation after the final component extraction/formatting: 3 files, 19/
 ## RPG2-003-FINAL approval and publication
 
 On 2026-12-01 the user explicitly approved the R9 Conta Conectada desktop/mobile visuals. Authorization now covers committing and pushing R8-R9 to `codex/rpg2-003-account-registration`, waiting for mandatory CI, then publishing that SHA only to Vercel TEST after required gates pass. Preserve main/production, prior preview, TEST Supabase, LINK default, and OTP option. Await quick user homologation after publication before closing RPG2-003.
+## RPG2-003-FINAL publication result
+
+STATUS: PARTIAL; published to TEST and awaiting the user's quick homologation. Visual approval was explicitly received before commit/push.
+
+Commit and published SHA: `ef015bca6063767eb5fea2b3bfeaf2b86f2d2403` (`fix(auth): resolve callback startup and account screen`). Normal push only to `codex/rpg2-003-account-registration`; no merge or force push. GitHub Actions run 46584774902 completed successfully: required jobs `Testes, lint, tipos e build`, `Reprodução e contraste RSC isolados`, `PostgreSQL isolado — governança010A`, and `PostgreSQL isolado — STORY-007` all PASS. The pinned-preview gate did not apply to this branch.
+
+Vercel project `rpgjovemcristao-test` / `prj_qKzjXMVXwiVpGlU66SoTA71mStXX`; deployment `dpl_F8ug8Z6Gu9zdprJTsKAPwB9ZjvHn`, READY, Preview (`target=null`), exact branch/SHA verified. URL: `https://rpgjovemcristao-test-in859n1v1-carlos-junior-s-projects.vercel.app/`. The earlier preview `dpl_8qa5tnsp9Bdqjdm7mkHMcXz9sFPi` remains present. Only TEST project was deployed; no production project, Supabase project, database, Auth configuration, or templates were changed.
+
+Focused remote smoke: `/`, `/auth`, `/auth/callback?flow=signup`, and `/auth/recover` HTTP 200; callback HTML contains the new validation state. The four official journey assets return HTTP 200, `image/png`. The authenticated account-connected remote state and real email delivery were not repeated; the user previously validated the actual Auth flows and will do a quick check on this deployment.
+
+Supabase TEST is `ACTIVE_HEALTHY`. The connected Supabase tool cannot read Auth URL Configuration, therefore current allow-list coverage for the fresh deployment host cannot be confirmed. Before testing new signup/recovery links, inspect/add these exact TEST redirect entries (use this host only; no broad wildcard):
+- `https://rpgjovemcristao-test-in859n1v1-carlos-junior-s-projects.vercel.app/auth/callback?flow=signup*`
+- `https://rpgjovemcristao-test-in859n1v1-carlos-junior-s-projects.vercel.app/auth/callback?flow=recovery`
+- Legacy return if needed: `https://rpgjovemcristao-test-in859n1v1-carlos-junior-s-projects.vercel.app/auth/recover`
+
+LINK remains the default and OTP is preserved for future activation. No paid infrastructure/SMTP, production deployment, gameplay change, or RPG2-004 work. Await quick user homologation before closing RPG2-003.
