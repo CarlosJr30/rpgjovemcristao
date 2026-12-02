@@ -31,3 +31,15 @@ Decisões: privilegiar área útil do gameplay; manter informações críticas c
 | Lint / tipos / teste focado | PASS; ESLint direcionado, TypeScript web e `main-camp.test.tsx` 1/1 |
 | Visual desktop/mobile | Inspecionado em 1872×1080 e 400×872; aprovado pelo usuário em 2026-12-02 |
 | Publicação | Autorizada exclusivamente em Vercel TEST após aprovação dos gates CI |
+
+## RPG2-007C e RPG2-008C
+
+| Critério | Estado / evidência |
+| --- | --- |
+| RPG2-007C / TASK-0129 | DONE; usuário confirmou login e entrada autenticada no Preview TEST; CI 46820838683 4/4 gates; SHA e4975185c7d87591e2bc25365f7aa3b4400b7b3b; deployment dpl_2n2662gaSpi1BUXZvreq67fEZJjy READY |
+| RPG2-008C / TASK-0130 | ACTIVE; implementação local em andamento; sem publicação antes do aceite visual |
+
+| RPG2-008C R2 ? HUD/labels/assets | ESLint direcionado, TypeScript e `git diff --check` PASS; PNGs aprovados usados com texto acess?vel sem duplica??o visual; smoke visual manual desktop/mobile pendente no servidor local |
+| RPG2-008C R3 | ESLint direcionado, TypeScript, git diff --check e HTTP 200 em /journey. Conferência do autor no Chrome desktop e mobile emulado. Homologação visual do usuário pendente. |
+
+| RPG2-008C R3 - aprovacao | Usuario aprovou visualmente a versao R3 em 2026-12-02; pronta para commit/push e gates CI. TASK-0130 segue VALIDATING ate Preview READY e homologacao autenticada. |
