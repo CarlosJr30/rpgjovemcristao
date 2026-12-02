@@ -203,10 +203,9 @@ for (const [engine, launcher] of [
           await page
             .getByRole('main', { name: 'Acampamento Principal' })
             .waitFor();
-          // The authenticated camp precedes the new document's Auth bootstrap.
-          // Complete that initial transition before exercising hard departures.
-          // Subsequent navigation, error monitors and their assertions stay exact.
-          await page.waitForLoadState('networkidle');
+          // The authenticated camp is the readiness signal; the approved scene
+          // assets keep networkidle from representing application readiness.
+          // Subsequent navigation, error monitors and assertions stay exact.
           run.checks.push('login');
           await navigate('/journey/hero', 'Meu avatar');
           await page
