@@ -1606,3 +1606,6 @@ Viajante oficial integrado ao cenário por escala, ancoragem, sombra e tonalidad
 
 ## 2026-12-02 - TASK-0130 R3 approved for publication
 User explicitly approved visual R3. Reused existing local evidence: targeted ESLint, web TypeScript, git diff --check, /journey route, and desktop/mobile visual review. Authorized next steps: commit/push on codex/rpg2-004-official-travelers, wait for four CI gates, and publish only to Vercel TEST Preview. Do not change main, production, or Supabase. TASK-0130 remains VALIDATING until Preview READY and user authenticated confirmation.
+
+
+TASK-0130 first CI on 29d9d28d: PostgreSQL governance010A and STORY-007 passed; the app test gate failed on stale MainCamp HUD expectations and a pre-existing DuplicateActions accessible focus/label defect. Both focused tests pass after updating assertions and restoring accessible focus/name without changing sale logic. RSC gate had one WebKit continue/goto page error at repeat 2; all 24 functional cases passed, only 1 errorFree false, no console/DOM/external-origin error and no HTTP 403 observed. Preview step skipped. Corrected SHA CI required before TEST deployment.

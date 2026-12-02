@@ -69,6 +69,8 @@ export function DuplicateActions({
                     quantity: result.quantity,
                     eligible: result.quantity > 1,
                   });
+                  if (result.quantity <= 1)
+                    panel.current?.focus({ preventScroll: true });
                   onSold?.();
                 }
               } catch (e) {

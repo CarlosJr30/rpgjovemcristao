@@ -10,7 +10,20 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: React.PropsWithChildren<{ href: string }>) => <a href={href} {...props}>{children}</a>,
+  default: ({
+    children,
+    href,
+    prefetch,
+    ...props
+  }: React.PropsWithChildren<{ href: string; prefetch?: boolean }>) => (
+    <a
+      href={href}
+      data-prefetch={prefetch === false ? 'false' : undefined}
+      {...props}
+    >
+      {children}
+    </a>
+  ),
 }));
 vi.mock('next/image', () => ({
   default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => <span role={alt ? 'img' : undefined} aria-label={alt || undefined} data-src={src} className={className} />,
@@ -46,14 +59,18 @@ test('authenticated traveler enters the camp with saved appearance, real HUD val
 
   expect(screen.getByRole('main', { name: 'Acampamento Principal' })).toHaveAttribute('data-camp', 'rpg2-007c');
   expect(screen.getByText('Ester')).toBeInTheDocument();
-  expect(screen.getByText('Viajante · Nível 7')).toBeInTheDocument();
-  expect(screen.getByText('1.840')).toBeInTheDocument();
+  expect(screen.getByText('Nível 7')).toBeInTheDocument();
+  expect(screen.getByText(/XP 1\.840 \/ 5\.600/)).toBeInTheDocument();
   expect(screen.getByText('275')).toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Ester, viajante feminina' })).toHaveAttribute('data-src', expect.stringContaining('female_face2_hair3.png'));
-  expect(screen.getByRole('link', { name: /Missões/ })).toHaveAttribute('href', '/journey/phases/o-jardim-e-a-escolha');
+  expect(screen.getAllByRole('link', { name: 'Missões' })).toHaveLength(2);
+  expect(screen.getAllByRole('link', { name: 'Missões' })[0]).toHaveAttribute('href', '/journey/phases/o-jardim-e-a-escolha');
   expect(screen.getByRole('link', { name: /Mapa bíblico/ })).toHaveAttribute('href', '/journey/worlds');
   expect(screen.getByRole('link', { name: /Abrir perfil e equipamentos de Ester/ })).toHaveAttribute('href', '/journey/hero');
-  expect(screen.queryByRole('link', { name: 'Equipamentos' })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Equipamentos' })).toHaveAttribute('href', '/journey/equipment');
+  expect(screen.getByRole('link', { name: 'Equipamentos' })).toHaveAttribute('data-prefetch', 'false');
+  expect(screen.getByRole('link', { name: 'Loja' })).toHaveAttribute('href', '/journey/shop');
+  expect(screen.getByRole('link', { name: 'Loja' })).toHaveAttribute('data-prefetch', 'false');
   expect(screen.getByRole('link', { name: /Abrir perfil e equipamentos de Ester/ })).toHaveAttribute('href', '/journey/hero');
   expect(screen.getAllByRole('link', { name: 'Mochila' })[0]).toHaveAttribute('href', '/journey/backpack');
   expect(screen.queryByText('Bem-vindo, Ester')).not.toBeInTheDocument();

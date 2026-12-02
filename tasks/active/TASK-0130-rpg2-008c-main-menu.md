@@ -47,3 +47,8 @@ DEFINITION_OF_DONE:
 - Em 2026-12-02, o usu?rio aprovou explicitamente a vers?o R3. Homologa??o visual registrada; valida??es locais reutilizadas (ESLint direcionado, TypeScript web, `git diff --check`, rota/preview local e inspe??o desktop/mobile), sem repetir su?tes.
 - Escopo final: MainCamp, estilos e assets runtime RPG2-008B necess?rios; assets de refer?ncia n?o s?o consumidos pelo runtime. Arquivos de tarefas RPG2-004/005 e altera??es preexistentes ficam fora do commit.
 - Commit/push, quatro gates CI e deployment Vercel TEST pendentes nesta etapa. N?o encerrar como DONE sem CI, Preview READY e confirma??o autenticada do usu?rio no Preview.
+
+
+## CI SHA 29d9d28d - QA findings
+- The first CI run completed the two PostgreSQL gates successfully. The app test gate found an outdated MainCamp HUD assertion and a pre-existing corrupt accessible label/focus failure in DuplicateActions; the camp test now asserts the current HUD, locked destinations, and disabled prefetch, and the sale completion restores focus with a correct accessible label without changing economy behavior. Both focused tests pass locally.
+- The RSC gate completed with one browser page error in WebKit / continue / goto (repeat 2), while all functional checks passed and DOM errors, console errors, and external origins were empty. No HTTP 403 was reported. No Preview was started. RSC result must be rechecked on the corrected final SHA; diagnose rather than weaken the assertion if it recurs.
