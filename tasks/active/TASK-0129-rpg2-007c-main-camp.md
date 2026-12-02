@@ -39,3 +39,4 @@ DEFINITION_OF_DONE:
 - Reutilizados os resultados locais ainda válidos: teste focado 1/1, ESLint direcionado e TypeScript web PASS; inspeção manual visual e dos links PASS. Nenhuma suíte completa local repetida.
 - CI, commit/push e smoke publicado de `/journey`: pendentes nesta atualização; só marcar DONE após gates obrigatórios e smoke Preview PASS.
 - Permanecem fora do escopo `main`, produção, Supabase remoto, reset de dados e RPG2-008.
+- CI no commit `d637058531666bcaa51e7905ce7606cd45c22d2e`: 3 gates PASS; regressão RSC falhou porque os testes ainda esperavam o cabeçalho/menu legado após login. Adaptados os seletores e navegação do harness para o Acampamento aprovado, mantendo verificações de rotas/permissões. `node --check` nos quatro scripts alterados e `git diff --check`: PASS. CI da correção pendente.

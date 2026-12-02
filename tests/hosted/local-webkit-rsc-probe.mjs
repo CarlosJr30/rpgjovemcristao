@@ -201,12 +201,9 @@ for (const [engine, launcher] of [
             .click();
           await page.waitForURL(origin + '/');
           await page
-            .getByRole('heading', {
-              name: 'Bem-vindo, Local WebKit',
-              exact: true,
-            })
+            .getByRole('main', { name: 'Acampamento Principal' })
             .waitFor();
-          // The welcome heading precedes the new document's Auth bootstrap.
+          // The authenticated camp precedes the new document's Auth bootstrap.
           // Complete that initial transition before exercising hard departures.
           // Subsequent navigation, error monitors and their assertions stay exact.
           await page.waitForLoadState('networkidle');

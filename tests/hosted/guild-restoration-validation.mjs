@@ -59,11 +59,8 @@ for (const guildRole of ['member', 'leader']) {
         await login.click();
         await page.waitForURL(origin + '/');
         await expect(
-          page.getByRole('heading', {
-            name: 'Bem-vindo, Local WebKit',
-            exact: true,
-          }),
-        ).toBeVisible();
+          page.getByRole('main', { name: 'Acampamento Principal' }),
+        ).toHaveAttribute('data-camp', 'rpg2-007c');
         await navigateReleased(page, 'Guilda');
         await expect(
           page.getByRole('heading', {

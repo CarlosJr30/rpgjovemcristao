@@ -1,6 +1,20 @@
 // Exercise visible navigation on desktop/mobile without altering prefetch,
 // routes, permissions, or error assertions.
 export async function navigateReleased(page, name) {
+  if (await page.locator('[data-camp="rpg2-007c"]').count()) {
+    const campDestinations = {
+      'Meu avatar': '/journey/hero',
+      Herói: '/journey/hero',
+      Guilda: '/journey/guild',
+      Jornada: '/journey/worlds',
+      Mochila: '/journey/backpack',
+    };
+    const destination = campDestinations[name];
+    if (destination) {
+      await page.locator(`a[href="${destination}"]`).first().click();
+      return;
+    }
+  }
   if (
     name === 'Início' &&
     !(await page.getByRole('link', { name, exact: true }).count())

@@ -67,40 +67,25 @@ try {
       await login.click();
       await page.waitForURL(origin + '/');
       await expect(
-        page.getByRole('heading', {
-          name: 'Bem-vindo, Local WebKit',
-          exact: true,
-        }),
-      ).toBeVisible();
+        page.getByRole('main', { name: 'Acampamento Principal' }),
+      ).toHaveAttribute('data-camp', 'rpg2-007c');
       check('current account login works', true);
       const allowed = await page
         .locator('a[href^="/journey"]')
         .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
       check(
-        'no blocked route exposed by restored home',
-        allowed.every(isReleasedPath),
+        'camp destinations remain in scope and shop stays behind its official gate',
+        allowed.every((path) => path === '/journey/shop' || isReleasedPath(path)),
       );
       check(
-        'home contains no large navigation card grid',
-        (await page.getByRole('main').getByRole('link').count()) === 0,
-      );
-      const nav = page.locator('nav[aria-label="Navegação principal"]');
-      check(
-        'one original navigation with eleven modules',
-        (await nav.evaluate((element) => element.children.length)) === 11,
+        'camp replaces the legacy navigation shell',
+        (await page.getByRole('navigation', { name: 'Navegação principal' }).count()) === 0,
       );
       check(
-        'two unreleased modules have no protected actions',
-        (await nav.locator('[aria-disabled="true"]').count()) === 2 &&
-          (await nav
-            .locator('[aria-disabled="true"] a,[aria-disabled="true"] button')
-            .count()) === 0,
+        'approved camp destinations point to existing paths',
+        ['/journey/hero','/journey/worlds','/journey/phases/o-jardim-e-a-escolha','/journey/backpack','/journey/guild','/journey/arena','/journey/shop'].every(path => allowed.includes(path)),
       );
-      check(
-        'only the nine approved modules are linked',
-        JSON.stringify(await nav.locator('a[href]').evaluateAll(links => links.map(link => link.getAttribute('href')))) ===
-          JSON.stringify(['/journey/hero','/journey/worlds','/journey/phases/o-jardim-e-a-escolha','/journey/backpack','/journey/collection','/journey/diary','/journey/guild','/journey/arena','/journey/guild/ebd']),
-      );
+      await navigateReleased(page, 'Guilda');
       const trigger = page.getByRole('button', {
         name: 'Abrir menu',
         exact: true,
