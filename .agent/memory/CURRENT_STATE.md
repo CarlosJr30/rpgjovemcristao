@@ -1612,3 +1612,14 @@ TASK-0130 first CI on 29d9d28d: PostgreSQL governance010A and STORY-007 passed; 
 
 
 TASK-0130 SHA 14ef7896: app tests/lint/types/build and both PostgreSQL gates PASS. All 24 RSC matrix cases pass. The shared RSC job then failed in mobile UI validation because it still expected the previous Shell modal menu. Updated only that UI test to exercise camp menu open/collapse/Escape, keyboard focus, EBD access and the existing 403 Shop/Equipment gates. ESLint and git diff check pass; final SHA CI pending.
+
+
+TASK-0130 FINAL: user approved R3. Published code SHA f16f8065628603c1824b7ded9a3755c2ceb5538e on codex/rpg2-004-official-travelers. GitHub Actions 46836440143: all four required gates PASS; optional Preview job skipped by branch policy. Created Vercel TEST-only deployment dpl_7c6H8dq94cdq3x2nRNtiEvMxvbCE READY at https://rpgjovemcristao-test-ks55yero7-carlos-junior-s-projects.vercel.app/journey. Protected fetch for /journey returned HTTP 200 and loaded application shell. Authenticated user camp verification remains pending; keep TASK-0130 VALIDATING. No main, production, Supabase remote or permission changes.
+
+
+TASK-0130 DONE: user approved the authenticated RPG2-008C New Main Menu in Vercel TEST Preview. Preserve SHA f16f8065628603c1824b7ded9a3755c2ceb5538e, CI run 46836440143 (four required gates PASS), deployment dpl_7c6H8dq94cdq3x2nRNtiEvMxvbCE READY, URL https://rpgjovemcristao-test-ks55yero7-carlos-junior-s-projects.vercel.app/journey. Moved TASK-0130 to completed. No tests/deployments repeated; no code/Supabase/main/production changes. Await artistic approval of the Biblical Journey Map; RPG2-009 not started.
+
+
+TASK-0131 RPG2-009C: local implementation ready for user visual review at http://127.0.0.1:3000/journey/worlds. Nine worlds use official WORLDS IDs/order and existing useStoryProgress/storyRepository mechanisms; five Origins stories retained; no fake progress; empty worlds marked in preparation. Runtime traveler uses AvatarRuntime. R1 audit reused; R2 manifest/integrity 5/5 verified; nine runtime PNG requests HTTP 200. Targeted ESLint, web TypeScript, focused story tests 7/7, and git diff --check passed. Desktop/mobile evidence: artifacts/TASK-0131/map-desktop.png and map-mobile.png. TASK-0131 remains ACTIVE pending user visual homologation. No commit/push/deployment, Supabase/main/production/auth/permission changes; do not start RPG2-010.
+
+TASK-0131 RPG2-009C-R1 — VALIDATING. Apenas /journey/worlds passou para a cena imersiva com estandarte, placas e painel oficiais, viajante V3 e avisos temáticos. Seleção dos nove mundos conferida com fixture local em desktop e mobile. Evidências atualizadas no contrato, checklist e artifacts/TASK-0131/map-r1-{desktop,mobile}.png. Aguarda aprovação visual em http://127.0.0.1:3000/journey/worlds. Sem publicação ou mudanças remotas.

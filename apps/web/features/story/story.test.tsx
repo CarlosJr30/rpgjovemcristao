@@ -23,21 +23,17 @@ const traveler = () =>
     'traveler-a',
     '2026-10-19T12:00:00Z',
   );
-test('map offers all nine worlds and first story with semantic links', () => {
+test('map offers all nine selectable worlds, official state, and first story link', () => {
   render(<WorldMapView travelerId="traveler-a" records={[]} />);
-  expect(
-    within(screen.getByRole('list', { name: 'Mundos bíblicos' })).getAllByRole(
-      'listitem',
-    ),
-  ).toHaveLength(9);
-  expect(
-    screen.getByRole('link', {
-      name: 'Ver mundo 9: Apocalipse e Nova Criação',
-    }),
-  ).toHaveAttribute('href', '/journey/worlds/new-creation');
-  expect(
-    screen.getByRole('link', { name: /Conhecer a primeira/ }),
-  ).toHaveAttribute('href', '/journey/stories/creation');
+  const worlds = within(screen.getByRole('list', { name: 'Selecione um mundo' }));
+  expect(worlds.getAllByRole('button')).toHaveLength(9);
+  expect(screen.getByRole('link', { name: /Acampamento/i })).toHaveAttribute('href', '/journey');
+  expect(worlds.getByRole('button', { name: /Selecionar As Origens/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('link', { name: /Come.*hist.ria principal/ })).toHaveAttribute('href', '/journey/stories/creation');
+  fireEvent.click(worlds.getByRole('button', { name: /Os Patriarcas/ }));
+  expect(screen.getByRole('heading', { name: 'Os Patriarcas' })).toBeVisible();
+  expect(screen.getByText(/Conte.*atividades deste mundo em prepara/)).toBeVisible();
+  expect(screen.getByRole('link', { name: /Ver prepara/ })).toHaveAttribute('href', '/journey/worlds/patriarchs');
 });
 test('Origins lists five configured stories and separates preparation from completion', () => {
   render(<WorldView world={WORLDS[0]} travelerId="traveler-a" records={[]} />);
@@ -86,7 +82,8 @@ test('persistence error does not display confirmed zero progress', () => {
     />,
   );
   expect(screen.getByRole('alert')).toHaveTextContent('Consulta indisponível');
-  expect(screen.queryByText(/0% · 0\/5/)).toBeNull();
+  expect(screen.queryByText(/0 de 5 histórias concluídas/i)).toBeNull();
+  expect(screen.queryByRole('link', { name: /começar história principal/i })).toBeNull();
 });
 test('unavailable and unverifiable videos remain blocked', () => {
   render(

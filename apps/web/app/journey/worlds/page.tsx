@@ -1,4 +1,4 @@
-import { JourneyReadScreen } from '../../../features/story/read-only';
+import { StoryMapScreen } from '../../../features/story/world-map';
 export default function Page() {
-  return <JourneyReadScreen />;
+  return <StoryMapScreen />;
 }
