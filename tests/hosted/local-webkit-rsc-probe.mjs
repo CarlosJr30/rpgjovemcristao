@@ -267,6 +267,26 @@ for (const [engine, launcher] of [
     await browser.close();
   }
 }
+const diagnosticRun = runs.find((run) => !run.errorFree);
+if (diagnosticRun) {
+  const redact = (value) =>
+    String(value)
+      .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [redacted]')
+      .replace(/((?:token|secret|password|api[_-]?key)\s*[=:]\s*)[^\s,;"']+/gi, '$1[redacted]')
+      .slice(0, 240);
+  console.log(
+    JSON.stringify({
+      rscDiagnostic: {
+        engine: diagnosticRun.engine,
+        transport: diagnosticRun.transport,
+        navigation: diagnosticRun.navigation,
+        domErrors: diagnosticRun.domErrors.slice(0, 2).map(({ kind, message }) => ({ kind, message: redact(message) })),
+        consoleErrors: diagnosticRun.consoleErrors.slice(0, 2).map(redact),
+        externalOrigins: diagnosticRun.externalOrigins,
+      },
+    }),
+  );
+}
 console.log(
   JSON.stringify(
     runs.map(
