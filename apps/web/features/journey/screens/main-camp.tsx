@@ -35,7 +35,13 @@ function CampHotspot({ item }: { item: Hotspot }) {
     '--hotspot-mobile-y': `${item.mobile?.[1] ?? item.desktop?.[1] ?? 50}%`,
   } as CSSProperties;
   return (
-    <Link className={css.hotspot} data-hotspot={item.id} href={item.href} style={pos}>
+    <Link
+      className={css.hotspot}
+      data-hotspot={item.id}
+      href={item.href}
+      prefetch={item.id === 'shop' ? false : undefined}
+      style={pos}
+    >
       <Image src={`/assets/journey/rpg2-007b/ui/${item.icon}.svg`} alt="" width={26} height={26} aria-hidden="true" />
       <span>{item.label}</span>
     </Link>
