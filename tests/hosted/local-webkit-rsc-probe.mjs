@@ -11,6 +11,17 @@ import { startLocalAuthSimulator } from '../fixtures/local-auth-http-server.mjs'
 
 // Diagnostic matrix. Intentional cancellation errors are recorded, never suppressed.
 const origin = 'http://127.0.0.1:3199';
+function sanitizeDiagnostic(value) {
+  return String(value ?? '')
+    .replace(/\b(?:set-cookie|cookie|authorization)\s*[:=][^\r\n]*/gi, '[redacted header]')
+    .replace(/\b(?:Bearer|Basic)\s+[^\s"',;]+/gi, '[redacted authorization]')
+    .replace(/\b(?:[\w.-]*(?:token|secret|password|api[_-]?key|session)[\w.-]*)["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;}"']+)/gi, '[redacted credential]')
+    .replace(/\?[\w%.-]+=[^\s"'\)]+/g, '?[redacted query]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[redacted email]')
+    .replace(/[A-Za-z0-9_+\/=.-]{32,}/g, '[redacted opaque value]')
+    .slice(0, 2400);
+}
+
 const nativeBackend = process.argv.includes('--native-backend');
 const simulator = nativeBackend
   ? await startLocalAuthSimulator({ guildRole: 'member' })
@@ -60,6 +71,7 @@ for (const [engine, launcher] of [
   try {
     for (const cell of cases)
       for (let repeat = 0; repeat < cell.repeats; repeat++) {
+        let activeStep = 'setup';
         const run = {
           engine,
           ...cell,
@@ -157,9 +169,24 @@ for (const [engine, launcher] of [
           )
             run.externalOrigins.push(requestOrigin);
         });
-        page.on('pageerror', (e) =>
-          run.errors.push({ name: e.name, message: e.message }),
-        );
+        page.on('pageerror', (error) => {
+          const failure = {
+            name: sanitizeDiagnostic(error.name),
+            message: sanitizeDiagnostic(error.message),
+            stack: sanitizeDiagnostic(error.stack),
+            route: sanitizeDiagnostic(new URL(page.url()).pathname),
+            step: activeStep,
+          };
+          run.errors.push(failure);
+          console.error(JSON.stringify({
+            diagnostic: 'rsc-pageerror',
+            engine,
+            transport: cell.transport,
+            navigation: cell.navigation,
+            repeat,
+            ...failure,
+          }));
+        });
         page.on('requestfailed', (req) =>
           run.failedRequests.push({
             path: new URL(req.url()).pathname,
@@ -188,6 +215,7 @@ for (const [engine, launcher] of [
           else await navigateReleased(page, name);
         };
         try {
+          activeStep = 'login';
           await visit('/auth');
           await expect(
             page.getByRole('button', { name: 'Entrar', exact: true }),
@@ -207,6 +235,7 @@ for (const [engine, launcher] of [
           // assets keep networkidle from representing application readiness.
           // Subsequent navigation, error monitors and assertions stay exact.
           run.checks.push('login');
+          activeStep = 'avatar navigation';
           await navigate('/journey/hero', 'Meu avatar');
           await page
             .getByRole('heading', { name: 'Local WebKit', exact: true })
@@ -214,6 +243,7 @@ for (const [engine, launcher] of [
           // The traveler title marks the profile as rendered before the next
           // deliberate hard navigation; network-idle is not a stable signal.
           run.checks.push('avatar');
+          activeStep = 'guild navigation and readiness';
           await navigate('/journey/guild', 'Guilda');
           await page
             .getByRole('heading', { name: 'Minha Guilda', exact: true })
@@ -227,16 +257,19 @@ for (const [engine, launcher] of [
             })
             .waitFor();
           run.checks.push('Guilda');
+          activeStep = 'EBD navigation';
           await navigate('/journey/guild/ebd', 'EBD');
           await openLegacyLessons(page);
           await page.getByLabel('Área da Escola Bíblica').waitFor();
           run.checks.push('EBD');
+          activeStep = 'EBD reload';
           if (cell.transport === 'settled')
             await page.waitForLoadState('networkidle');
           await page.reload();
           await openLegacyLessons(page);
           await page.getByLabel('Área da Escola Bíblica').waitFor();
           run.checks.push('reload');
+          activeStep = 'logout';
           if (cell.transport === 'settled')
             await page.waitForLoadState('networkidle');
           await accountAction(page, 'Sair da conta');
@@ -245,6 +278,7 @@ for (const [engine, launcher] of [
             .getByRole('heading', { name: 'Entrar', exact: true })
             .waitFor();
           run.checks.push('logout');
+          activeStep = 'signed-out protected-route check';
           await visit('/journey/guild/ebd');
           await page
             .getByRole('heading', { name: 'Entrar', exact: true })
