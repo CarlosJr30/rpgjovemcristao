@@ -1609,3 +1609,6 @@ User explicitly approved visual R3. Reused existing local evidence: targeted ESL
 
 
 TASK-0130 first CI on 29d9d28d: PostgreSQL governance010A and STORY-007 passed; the app test gate failed on stale MainCamp HUD expectations and a pre-existing DuplicateActions accessible focus/label defect. Both focused tests pass after updating assertions and restoring accessible focus/name without changing sale logic. RSC gate had one WebKit continue/goto page error at repeat 2; all 24 functional cases passed, only 1 errorFree false, no console/DOM/external-origin error and no HTTP 403 observed. Preview step skipped. Corrected SHA CI required before TEST deployment.
+
+
+TASK-0130 SHA 14ef7896: app tests/lint/types/build and both PostgreSQL gates PASS. All 24 RSC matrix cases pass. The shared RSC job then failed in mobile UI validation because it still expected the previous Shell modal menu. Updated only that UI test to exercise camp menu open/collapse/Escape, keyboard focus, EBD access and the existing 403 Shop/Equipment gates. ESLint and git diff check pass; final SHA CI pending.

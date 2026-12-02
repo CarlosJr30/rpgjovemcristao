@@ -45,3 +45,5 @@ Decisões: privilegiar área útil do gameplay; manter informações críticas c
 | RPG2-008C R3 - aprovacao | Usuario aprovou visualmente a versao R3 em 2026-12-02; pronta para commit/push e gates CI. TASK-0130 segue VALIDATING ate Preview READY e homologacao autenticada. |
 
 | TASK-0130 first CI SHA 29d9d28d | Two PostgreSQL gates PASS; app test and RSC gates FAIL; focused regression fixes pass locally. RSC had one WebKit page error in continue transport (1/24), no HTTP 403; Preview skipped. Awaiting corrected SHA gates. |
+
+| TASK-0130 SHA 14ef7896 | App tests/lint/types/build and both PostgreSQL gates PASS; 24/24 RSC matrix scenarios PASS. UI mobile check failed on assertions for old Shell modal; updated targeted gate for approved camp menu and kept Shop/Equipment 403 assertions. Final SHA CI pending. |

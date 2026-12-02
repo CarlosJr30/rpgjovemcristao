@@ -52,3 +52,7 @@ DEFINITION_OF_DONE:
 ## CI SHA 29d9d28d - QA findings
 - The first CI run completed the two PostgreSQL gates successfully. The app test gate found an outdated MainCamp HUD assertion and a pre-existing corrupt accessible label/focus failure in DuplicateActions; the camp test now asserts the current HUD, locked destinations, and disabled prefetch, and the sale completion restores focus with a correct accessible label without changing economy behavior. Both focused tests pass locally.
 - The RSC gate completed with one browser page error in WebKit / continue / goto (repeat 2), while all functional checks passed and DOM errors, console errors, and external origins were empty. No HTTP 403 was reported. No Preview was started. RSC result must be rechecked on the corrected final SHA; diagnose rather than weaken the assertion if it recurs.
+
+
+## UI gate follow-up
+- On SHA 14ef7896, the RSC matrix itself passed all 24 browser/transport cases. The same CI job then failed because `ui-mobile-validation.mjs` expected the former Shell modal menu. Updated that targeted UI gate to exercise the approved camp banner collapse/open/Escape behavior, keyboard focus, EBD navigation, and retain the HTTP 403 checks for Shop and Equipment. ESLint and `git diff --check` pass; final CI must re-run this gate.

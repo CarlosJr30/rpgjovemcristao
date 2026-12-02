@@ -75,7 +75,7 @@ try {
         .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
       check(
         'camp destinations remain in scope and shop stays behind its official gate',
-        allowed.every((path) => path === '/journey/shop' || isReleasedPath(path)),
+        allowed.every((path) => ['/journey/shop', '/journey/equipment'].includes(path) || isReleasedPath(path)),
       );
       check(
         'camp replaces the legacy navigation shell',
@@ -85,63 +85,51 @@ try {
         'approved camp destinations point to existing paths',
         ['/journey/hero','/journey/worlds','/journey/phases/o-jardim-e-a-escolha','/journey/backpack','/journey/guild','/journey/arena','/journey/shop'].every(path => allowed.includes(path)),
       );
-      await navigateReleased(page, 'Guilda');
-      const trigger = page.getByRole('button', {
-        name: 'Abrir menu',
+      const collapse = page.getByRole('button', {
+        name: 'Recolher menu',
         exact: true,
       });
       if (touch) {
-        const bounds = await trigger.boundingBox();
+        const bounds = await collapse.boundingBox();
         check(
           'menu touch target at least44px',
           bounds.width >= 44 && bounds.height >= 44,
         );
-        await trigger.tap();
-        const menu = page.getByRole('dialog', { name: 'Menu principal' });
-        await expect(menu).toBeVisible();
-        await expect(
-          menu.getByRole('link', { name: 'Herói', exact: true }),
-        ).toBeFocused();
-        check('menu opens with keyboard focus', true);
-        check(
-          'body scroll locked while menu open',
-          await page.evaluate(() => document.body.style.overflow === 'hidden'),
-        );
-        const close = menu.getByRole('button', { name: 'Fechar navegação' });
-        const last = menu.getByRole('link', { name: 'EBD', exact: true });
-        await last.scrollIntoViewIfNeeded();
-        await last.focus();
-        await page.keyboard.press('Tab');
-        await expect(close).toBeFocused();
-        await page.keyboard.press('Shift+Tab');
-        await expect(last).toBeFocused();
-        check('keyboard focus stays inside menu', true);
-        await page.keyboard.press('Escape');
-        await expect(menu).toHaveCount(0);
-        await expect(trigger).toBeFocused();
-        check('Escape closes and returns focus', true);
-        await trigger.tap();
-        await page.touchscreen.tap(
-          viewport.width - 6,
-          Math.min(180, viewport.height - 40),
-        );
-        await expect(menu).toHaveCount(0);
-        check('outside touch closes menu', true);
-        await trigger.tap();
-        await page
-          .getByRole('navigation', { name: 'Navegação principal', exact: true })
-          .getByRole('link', { name: 'EBD', exact: true })
-          .tap();
-      } else await navigateReleased(page, 'EBD');
+      }
+      await collapse.click();
+      const open = page.getByRole('button', {
+        name: 'Abrir menu',
+        exact: true,
+      });
+      await expect(open).toHaveAttribute('aria-expanded', 'false');
+      check('camp menu collapses', true);
+      await open.click();
+      const menu = page.getByRole('complementary', {
+        name: 'Menu principal',
+      });
+      await expect(menu).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Recolher menu', exact: true }),
+      ).toHaveAttribute('aria-expanded', 'true');
+      check('camp menu opens', true);
+      await page.keyboard.press('Escape');
+      await expect(
+        page.getByRole('button', { name: 'Abrir menu', exact: true }),
+      ).toBeFocused();
+      check('Escape closes and returns focus', true);
+      await page.keyboard.press('Enter');
+      await expect(menu).toBeVisible();
+      check('menu remains keyboard-operable', true);
+      await menu.getByRole('link', { name: 'EBD', exact: true }).click();
+      await page.waitForURL(origin + '/journey/guild/ebd');
       await openLegacyLessons(page);
       await expect(page.getByLabel('Área da Escola Bíblica')).toBeAttached();
       check('EBD reached through principal menu', true);
       check(
-        'menu closes after navigation',
-        (await page.getByRole('dialog', { name: 'Menu principal' }).count()) ===
-          0,
+        'camp menu is scoped to the camp route',
+        (await page.getByRole('complementary', { name: 'Menu principal' }).count()) === 0,
       );
-      await navigateReleased(page, 'Guilda');
+      await page.goto(origin + '/journey/guild');
       await expect(
         page.getByRole('heading', { name: 'Minha Guilda', exact: true }),
       ).toBeVisible();
