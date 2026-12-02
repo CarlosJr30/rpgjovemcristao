@@ -19,3 +19,15 @@ Atualização específica da TASK-0073. Registros antigos permanecem nas tarefas
 | Produção / POCO X7 | Validação pública após deploy; teste físico cabe ao usuário |
 
 Decisões: privilegiar área útil do gameplay; manter informações críticas completas; usar seleção por toque e leitura em painel dedicado para enigmas; publicar após gates; distinguir emulação, DEPLOY_COMPLETE e PHYSICAL_QA_APPROVED.
+
+## RPG2-007C — Acampamento Principal (2026-12-02)
+
+| Critério | Estado / evidência |
+| --- | --- |
+| Contrato TASK-0129 | Aceite visual e funcional manual aprovado; gates CI e Preview em andamento |
+| Cenas desktop/mobile RPG2-007B | Integradas nas dimensões originais; hashes preservados |
+| Viajante V3 e HUD | Smoke local autenticado observado com dados reais; nenhuma escrita de conta |
+| Destinos e atalhos | Missões, guilda, loja, arena, mapa, perfil e mochila; loja/gestão de equipamentos respeitam os gates existentes |
+| Lint / tipos / teste focado | PASS; ESLint direcionado, TypeScript web e `main-camp.test.tsx` 1/1 |
+| Visual desktop/mobile | Inspecionado em 1872×1080 e 400×872; aprovado pelo usuário em 2026-12-02 |
+| Publicação | Autorizada exclusivamente em Vercel TEST após aprovação dos gates CI |

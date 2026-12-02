@@ -12,6 +12,7 @@ import { HomeEntry } from './home-entry';
 import { ReleasedSanctuary } from './sanctuary';
 import { ReleaseShell } from './shell';
 import css from './release.module.css';
+import { MainCamp } from '../journey/screens/main-camp';
 export function ReleaseHome({ entry = false }: { entry?: boolean }) {
   const auth = useAuth(),
     state = useJourney(),
@@ -28,6 +29,8 @@ export function ReleaseHome({ entry = false }: { entry?: boolean }) {
     )
       router.replace('/journey/create');
   }, [auth.status, state.status, saved.length, router]);
+  if (auth.status === 'signedIn' && state.status === 'ready')
+    return <MainCamp traveler={state.traveler} />;
   if (entry && auth.status === 'signedOut' && state.status !== 'loading')
     return <HomeEntry />;
 
@@ -71,14 +74,6 @@ export function ReleaseHome({ entry = false }: { entry?: boolean }) {
             <div className={original.artFrame} />
           </div>
         </section>
-      ) : state.status === 'ready' ? (
-        <>
-          <header className={css.welcome}>
-            <p className={original.eyebrow}>SEU CAMINHO CONTINUA</p>
-            <h1>Bem-vindo, {state.traveler.name}</h1>
-          </header>
-          <ReleasedSanctuary traveler={state.traveler} home />
-        </>
       ) : (
         <section className={css.card}>
           <h1>Escolha seu Viajante</h1>
@@ -89,7 +84,7 @@ export function ReleaseHome({ entry = false }: { entry?: boolean }) {
               <button
                 onClick={async () => {
                   if (await resumeJourney(t.id))
-                    router.replace('/journey/guild');
+                    router.replace('/journey');
                   else setError('Não foi possível selecionar o Viajante.');
                 }}
               >
