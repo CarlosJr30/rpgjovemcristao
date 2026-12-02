@@ -186,13 +186,20 @@ try {
       check('backpack remains consultation only', await page.getByRole('button', { name: /equipar|vender|comprar|transferir/i }).count() === 0);
       await page.screenshot({ path: base + '/' + name + '-backpack-populated.png', fullPage: true });
       await navigateReleased(page, 'Jornada');
-      await expect(page.locator('[data-story-mode="read-only"]')).toBeVisible();
-      check('Jornada preserves nine existing worlds', await page.getByRole('list', { name: 'Mundos bíblicos' }).getByRole('listitem').count() === 9);
-      check('Jornada shows honest empty official progress', await page.getByText('0/5 histórias com conclusão registrada', { exact: true }).count() === 1);
-      check('Jornada does not promote local progress', await page.getByText('Nenhum progresso legado persistido válido. O histórico local não substitui o servidor.', { exact: true }).count() === 1);
-      check('Jornada has no completion or economic controls', await page.locator('main button').count() === 0);
+      const map = page.getByRole('main', { name: 'Mapa da Jornada Bíblica' });
+      await expect(map).toBeVisible();
+      const worlds = map.getByRole('list', { name: 'Selecione um mundo' });
+      await expect(worlds.getByRole('button')).toHaveCount(9);
+      const progress = map.getByRole('progressbar', { name: 'Histórias concluídas' });
+      await expect(progress).toHaveAttribute('value', '0');
+      await expect(progress).toHaveAttribute('max', '5');
+      check('Jornada does not promote local progress', await map.getByText(/Progresso local não concede XP, moedas ou baús online/).count() === 1);
+      check('Jornada buttons only select worlds', await map.locator('button,input,textarea,select').count() === 9);
+      await expect(map.getByRole('link', { name: 'Começar história principal' })).toHaveAttribute('href', '/journey/stories/creation');
       await page.screenshot({ path: base + '/' + name + '-journey-map.png', fullPage: true });
-      await page.getByRole('link', { name: 'Consultar As Origens →', exact: true }).click();
+      await worlds.getByRole('button', { name: /Selecionar Os Patriarcas/ }).click();
+      await expect(map.getByRole('link', { name: 'Ver preparação' })).toHaveAttribute('href', '/journey/worlds/patriarchs');
+      await page.goto(origin + '/journey/worlds/origins');
       await expect(page.getByRole('list', { name: 'Histórias de As Origens' })).toBeVisible();
       check('origins preserves five stories without splitting Eden and Fall', await page.getByRole('list', { name: 'Histórias de As Origens' }).getByRole('listitem').count() === 5);
       for (const id of ['creation','garden-choice','cain-abel','noah-ark','babel']) {
