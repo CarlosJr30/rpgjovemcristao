@@ -23,7 +23,7 @@ TEST_PLAN:
 - Testes focados para atualizaÃ§Ã£o da prÃ©via ao trocar rosto/cabelo, argumento persistido no mecanismo canÃ´nico e criaÃ§Ã£o masculina/feminina; reaproveitar testes vÃ¡lidos sem repetir suÃ­tes.
 - Self-review das 18 fontes e hashes, sem transformar/ampliar os PNGs.
 - Confirmar servidor local e rota `/journey/create?gender=male` ou `female`; usuÃ¡rio farÃ¡ homologaÃ§Ã£o visual/funcional manual.
-DEFINITION_OF_DONE: Flow replaced and choices reflected/persisted; visual approval recorded; CI passed; Preview TEST deployed and routes checked; task and memory updated. Production unchanged; 3D models not declared complete.
+DEFINITION_OF_DONE: Flow replaced and choices reflected/persisted; visual approval recorded; CI passed; Preview TEST published, routes smoke-tested, and required auth redirect allowlist confirmed; task and memory updated. Production unchanged; 3D models not declared complete.
 
 ## Checklist
 - [x] Copiar para `public` sem modificar os assets 16 recortes de avaliaÃ§Ã£o; reutilizar os dois originais ASSET-007 para face 1/cabelo 1 (manifesto de 18, cÃ³pias verificadas por SHA-256).
@@ -35,9 +35,11 @@ DEFINITION_OF_DONE: Flow replaced and choices reflected/persisted; visual approv
 - [x] Definitive visual/functional approval of RPG2-006-R4 recorded on 2026-12-02.
 - [x] Registrar resultado em memÃ³ria; manter TASK-0126 pendente de 3D.
 
-- [ ] Commit/push only to development branch `codex/rpg2-004-official-travelers`; wait for mandatory CI gates.
-- [ ] Confirm TEST Preview vars and redirect requirement without exposing values; publish only to Vercel TEST after CI and smoke-test both customization routes.
-VALIDATION_RESULT: Five previously approved focused tests reused, not repeated locally. R4 inspected on desktop/mobile and approved by the user on 2026-12-02. Canonical registerTraveler/AvatarConfig persistence retained; no migration or remote write. git diff --check passed before this release record; additional local checks limited to the diff. CI, Preview TEST and remote smoke await release.
+- [x] Commit `8b711aa2170d1257fae00087b30fa0b3b91734be` pushed only to development branch; `main` remained `bc8ebfde9f28989d8b2fb8a29e5087728ba54f71`.
+- [x] Vercel TEST Preview variables confirmed for this branch: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CREATION_CHECKPOINTS`; values not exposed.
+- [x] Deployment `dpl_3pZT4Su9QqZbnEYpZGMP3Anc114t` READY for the exact commit; male/female customization URLs returned HTTP 200.
+- [ ] Verify the live Supabase TEST Auth Redirect URL allowlist. Required preview pattern is `https://rpgjovemcristao-test-*-carlos-junior-s-projects.vercel.app/**`; connected read-only tools do not expose this Auth setting. No Supabase setting was changed.
+VALIDATION_RESULT: CI run 46800241625 attempt 2 passed all four jobs at the deployed code SHA; the initial RSC job failure was a transient `ERR_NO_BUFFER_SPACE` on the hosted runner, and the targeted rerun passed. Five focused tests approved earlier were not repeated locally. Vercel TEST Preview `dpl_3pZT4Su9QqZbnEYpZGMP3Anc114t` is READY for `8b711aa2170d1257fae00087b30fa0b3b91734be`. Both `/journey/create?gender=male` and `female` returned HTTP 200; the fetch-only smoke sees the app loading gate `Preparando sua jornada`, so an authenticated interactive callback was not exercised. Preview variables are present and branch-scoped. The Supabase Auth redirect allowlist could not be read through available connectors; required wildcard is recorded above. No remote Supabase write/reset or production/main change. TASK remains VALIDATING until redirect allowlist is verified.
 
 ## RPG2-006-R2 â€” atualizaÃ§Ã£o de assets e acabamento
 
@@ -61,3 +63,7 @@ Status: visually approved by the user on 2026-12-02. Browser inspection on deskt
 The user gave definitive visual/functional approval on 2026-12-02. Preserve all 18 V3 PNG combinations and 18 thumbnails without editing them; keep the prior R1/R2 directories. Alpha-based centering, consistent scale/height, a portrait area separate from the name/level caption, and feet above that caption remain approved. Canonical persistence of gender, name, face and hair remains; no migration, remote write or reset.
 
 Release scope: development branch `codex/rpg2-004-official-travelers` and Vercel TEST project only; `main` and production are excluded. Do not repeat the five previously approved focused tests locally. Mandatory CI runs the gates; after they pass, smoke-test Preview TEST routes `/journey/create?gender=male` and `female`. Confirm Preview variable names/targets and TEST redirects without revealing values. Do not change remote Supabase. RPG2-004B-F real 3D remains pending; RPG2-007 is not started.
+
+## RPG2-006-FINAL release checkpoint - 2026-12-02
+
+Pushed code commit `8b711aa2170d1257fae00087b30fa0b3b91734be` to `codex/rpg2-004-official-travelers`. `main` remained at `bc8ebfde9f28989d8b2fb8a29e5087728ba54f71`. Required CI run 46800241625 attempt 2 passed: unit/lint/typecheck/build, two isolated PostgreSQL jobs, and RSC/mobile regression. The first RSC attempt ended with runner `ERR_NO_BUFFER_SPACE`; only that failed job was rerun. Vercel TEST deployment `dpl_3pZT4Su9QqZbnEYpZGMP3Anc114t` is READY at `https://rpgjovemcristao-test-1c2mqd6o4-carlos-junior-s-projects.vercel.app` with branch alias `https://rpgjovemcristao-test-git-codex-7d2ff9-carlos-junior-s-projects.vercel.app`. Male and female customization URLs returned HTTP 200. Fetch-only smoke returns the route loading gate `Preparando sua jornada...`; no authenticated interactive callback was exercised. The three branch-scoped Preview variable names are confirmed; no values were disclosed. Supabase TEST Auth redirect allowlist could not be read via available connector. Required pattern is `https://rpgjovemcristao-test-*-carlos-junior-s-projects.vercel.app/**`. No Supabase setting or production was changed. Keep TASK-0128 VALIDATING until the live redirect allowlist is confirmed.
