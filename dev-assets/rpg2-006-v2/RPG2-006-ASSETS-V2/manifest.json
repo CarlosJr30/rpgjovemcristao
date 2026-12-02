@@ -1,0 +1,438 @@
+{
+  "task": "RPG2-006-R2",
+  "status": "PARTIAL — review / mixed resolution",
+  "assets": [
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 1,
+      "path": "assets/male/face-1_hair-1.png",
+      "status": "official-original",
+      "source": "ASSET-007",
+      "source_crop": [
+        1024,
+        1536
+      ],
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        1010,
+        1536
+      ],
+      "transparent_pixels": 856893,
+      "sha256": "0b38e15033678b0031b02fa39ed2b67d4b4ef33db22e235f52260b20aeccaecd"
+    },
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 2,
+      "path": "assets/male/face-1_hair-2.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/male/face-1_hair-2.png",
+      "source_crop": [
+        192,
+        326
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        33,
+        43,
+        223,
+        367
+      ],
+      "transparent_pixels": 65459,
+      "sha256": "f65bbeaf1df7a4bd64288cb3a773d1c1c4ede6041511f3dd74917b4a3b67d51d"
+    },
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 3,
+      "path": "assets/male/face-1_hair-3.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/male/face-1_hair-3.png",
+      "source_crop": [
+        191,
+        332
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        33,
+        37,
+        222,
+        367
+      ],
+      "transparent_pixels": 64576,
+      "sha256": "eb6cba6121db2ac08344acdeceece3d74aeff59ec0bc0e25167bcad2945c36cb"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 1,
+      "path": "assets/male/face-2_hair-1.png",
+      "status": "new-art-candidate",
+      "source": "três_viajantes_em_trajes_medievais.png",
+      "source_crop": [
+        417,
+        717
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        57,
+        46,
+        455,
+        744
+      ],
+      "transparent_pixels": 241621,
+      "sha256": "c6a8967c281faceeff984164c350638f75f7ab9e5c57cf288cd1301ed5c98e8c"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 2,
+      "path": "assets/male/face-2_hair-2.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/male/face-2_hair-2.png",
+      "source_crop": [
+        192,
+        327
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        33,
+        42,
+        223,
+        367
+      ],
+      "transparent_pixels": 65356,
+      "sha256": "19673f219384c62f59a07270920bdd86b793f91a1ce4cc5bcb2b6f5d7ea593bb"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 3,
+      "path": "assets/male/face-2_hair-3.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/male/face-2_hair-3.png",
+      "source_crop": [
+        191,
+        334
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        33,
+        35,
+        222,
+        367
+      ],
+      "transparent_pixels": 64405,
+      "sha256": "504019f147e5965e62fac928e9ed426995f80f28604a196f71f93862aa132b2e"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 1,
+      "path": "assets/male/face-3_hair-1.png",
+      "status": "new-art-candidate",
+      "source": "três_viajantes_estilizados_em_3d.png",
+      "source_crop": [
+        417,
+        722
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        57,
+        40,
+        455,
+        744
+      ],
+      "transparent_pixels": 245019,
+      "sha256": "09665cc6c765ed47dd9d158f3e4c0fa5248f00bc01c0d7c6d86198aa15302d3d"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 2,
+      "path": "assets/male/face-3_hair-2.png",
+      "status": "new-art-candidate",
+      "source": "três_viajantes_estilizados_em_3d.png",
+      "source_crop": [
+        414,
+        712
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        58,
+        51,
+        453,
+        744
+      ],
+      "transparent_pixels": 249624,
+      "sha256": "99a25cef8c795198df884517ec79c2ef900eab055bb8d9fa39e37f9fec92630b"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 3,
+      "path": "assets/male/face-3_hair-3.png",
+      "status": "new-art-candidate",
+      "source": "três_viajantes_estilizados_em_3d.png",
+      "source_crop": [
+        414,
+        724
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        58,
+        32,
+        453,
+        744
+      ],
+      "transparent_pixels": 241779,
+      "sha256": "93f1187cba9e5656d0263afb8dab3f15421522ea63deb86401b036df3ed7166e"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 1,
+      "path": "assets/female/face-1_hair-1.png",
+      "status": "official-original",
+      "source": "ASSET-007",
+      "source_crop": [
+        1024,
+        1536
+      ],
+      "canvas": [
+        1024,
+        1536
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        1000,
+        1536
+      ],
+      "transparent_pixels": 794093,
+      "sha256": "c535b704d75cd38900736cb18817b2b0151e3e0c9885f1af30964923c26b5389"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 2,
+      "path": "assets/female/face-1_hair-2.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-1_hair-2.png",
+      "source_crop": [
+        194,
+        336
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        31,
+        32,
+        225,
+        368
+      ],
+      "transparent_pixels": 61238,
+      "sha256": "f6503574822734090b0020fde0a423d5a1643f7a67444844f67213c35e2fc598"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 3,
+      "path": "assets/female/face-1_hair-3.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-1_hair-3.png",
+      "source_crop": [
+        192,
+        336
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        32,
+        32,
+        224,
+        368
+      ],
+      "transparent_pixels": 62478,
+      "sha256": "5fc7c7923b7db8a5bf331ea35768d8f763babd39d33157f0109a6906f733f4cf"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 1,
+      "path": "assets/female/face-2_hair-1.png",
+      "status": "new-art-candidate",
+      "source": "três_aventureiras_fantásticas_em_3d.png",
+      "source_crop": [
+        417,
+        719
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        57,
+        42,
+        455,
+        744
+      ],
+      "transparent_pixels": 229421,
+      "sha256": "183f798a4a821ed72e8e12f69120785d3c8f552c32466dd14f2e4d1e70d54e2a"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 2,
+      "path": "assets/female/face-2_hair-2.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-2_hair-2.png",
+      "source_crop": [
+        192,
+        333
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        32,
+        35,
+        224,
+        368
+      ],
+      "transparent_pixels": 61355,
+      "sha256": "ffd88f3a781d0314a410ba2adb9898feeeb725088bb129c680fa899516d33168"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 3,
+      "path": "assets/female/face-2_hair-3.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-2_hair-3.png",
+      "source_crop": [
+        194,
+        333
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        31,
+        35,
+        225,
+        368
+      ],
+      "transparent_pixels": 62413,
+      "sha256": "b01e72b5683a0a417ee3bf2e6ee6614af9da5757aadadfcfb11688fdc4ececb4"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 1,
+      "path": "assets/female/face-3_hair-1.png",
+      "status": "new-art-candidate",
+      "source": "três_aventureiras_fantásticas_em_3d.png",
+      "source_crop": [
+        416,
+        719
+      ],
+      "canvas": [
+        512,
+        768
+      ],
+      "alpha_bbox": [
+        57,
+        41,
+        455,
+        744
+      ],
+      "transparent_pixels": 229830,
+      "sha256": "321ba577a7e9898c9ea2cbc32d59f29213bfffca8e342daf7e606dfee354d3cd"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 2,
+      "path": "assets/female/face-3_hair-2.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-3_hair-2.png",
+      "source_crop": [
+        196,
+        335
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        30,
+        33,
+        226,
+        368
+      ],
+      "transparent_pixels": 60879,
+      "sha256": "289cded072b5228671bde12f80968ba6aa3de6b0dc11945ae7618420c577b372"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 3,
+      "path": "assets/female/face-3_hair-3.png",
+      "status": "previous-review-fallback",
+      "source": "RPG2-006-ASSETS-REVIEW.zip:assets/female/face-3_hair-3.png",
+      "source_crop": [
+        193,
+        335
+      ],
+      "canvas": [
+        256,
+        384
+      ],
+      "alpha_bbox": [
+        31,
+        33,
+        224,
+        368
+      ],
+      "transparent_pixels": 62114,
+      "sha256": "89ae9d84929c2e0c538966138a5b45852f71885fab31223d4f6b6ee0f31232a4"
+    }
+  ]
+}

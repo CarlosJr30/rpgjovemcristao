@@ -1,0 +1,295 @@
+{
+  "task": "RPG2-006",
+  "status": "PARTIAL — review only",
+  "notes": "Only face1/hair1 originals are approved production assets. Other combinations are low native resolution candidates, not HD or exact body matches. Do not deploy automatically.",
+  "assets": [
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 1,
+      "path": "assets/male/face-1_hair-1.png",
+      "status": "official-original",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "native_content_crop": [
+        1024,
+        1536
+      ],
+      "sha256": "0b38e15033678b0031b02fa39ed2b67d4b4ef33db22e235f52260b20aeccaecd"
+    },
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 2,
+      "path": "assets/male/face-1_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        326
+      ],
+      "sha256": "69430d2de8bcabba7db810898980bb3a67a17017864211ad26c29fddc2e89fc3"
+    },
+    {
+      "gender": "male",
+      "face": 1,
+      "hair": 3,
+      "path": "assets/male/face-1_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        191,
+        332
+      ],
+      "sha256": "d5fde31cbb5d1c566a60224ddd309c3cf5cc4fbc56a301f582d1159dd84cbf61"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 1,
+      "path": "assets/male/face-2_hair-1.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        183,
+        332
+      ],
+      "sha256": "9863393ff5ab997b99e292161689e88a63b9142798e7bbbf196ddea36290aaee"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 2,
+      "path": "assets/male/face-2_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        327
+      ],
+      "sha256": "c918ecf9bad8d3ac88145a55603e4f965b95c665b71fca0ad744099cf49a64e9"
+    },
+    {
+      "gender": "male",
+      "face": 2,
+      "hair": 3,
+      "path": "assets/male/face-2_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        191,
+        334
+      ],
+      "sha256": "5f21254378ce4e1fdb96f3e0260088fc6b03334f401a0a242738c7ed9199207f"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 1,
+      "path": "assets/male/face-3_hair-1.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        184,
+        333
+      ],
+      "sha256": "2ec2938af0b742deaf1a3a06a400e3196006784e30e4e6a832b12f191fd4714d"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 2,
+      "path": "assets/male/face-3_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        327
+      ],
+      "sha256": "1edc65a796584b92d58ba2817101e02ecaeaf15a52a18442ceba3134b01c605a"
+    },
+    {
+      "gender": "male",
+      "face": 3,
+      "hair": 3,
+      "path": "assets/male/face-3_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        190,
+        335
+      ],
+      "sha256": "500b8b12241a102972144d4c29ed921c987ec88e618a44a13feaa4b8ddec7161"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 1,
+      "path": "assets/female/face-1_hair-1.png",
+      "status": "official-original",
+      "canvas": [
+        1024,
+        1536
+      ],
+      "native_content_crop": [
+        1024,
+        1536
+      ],
+      "sha256": "c535b704d75cd38900736cb18817b2b0151e3e0c9885f1af30964923c26b5389"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 2,
+      "path": "assets/female/face-1_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        194,
+        336
+      ],
+      "sha256": "9f05e2741fca6fd4bed2e1588108a370350180640bfbec711bf530c47f913b19"
+    },
+    {
+      "gender": "female",
+      "face": 1,
+      "hair": 3,
+      "path": "assets/female/face-1_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        336
+      ],
+      "sha256": "fe7f760c12c5798581545e430d248d3039f11a4af86af8e01ff042cc660b647e"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 1,
+      "path": "assets/female/face-2_hair-1.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        332
+      ],
+      "sha256": "40cbe55d6a1b255c9af09f76611db6b78851bc9d5eb4201fa18a93882abd9016"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 2,
+      "path": "assets/female/face-2_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        192,
+        333
+      ],
+      "sha256": "a29d8387fe2dbb54d0a3ba6c9f48c08e4a4a8139cd549b01b85d74bac59d19e9"
+    },
+    {
+      "gender": "female",
+      "face": 2,
+      "hair": 3,
+      "path": "assets/female/face-2_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        194,
+        333
+      ],
+      "sha256": "b0ca467eb2fc19836a519720f4a9f14c3dcc910c39391bb0fcfdabbe2a1bf2df"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 1,
+      "path": "assets/female/face-3_hair-1.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        195,
+        336
+      ],
+      "sha256": "f1eee06c3913505d498cf6f11d64040b6186c2ea0783b9243fd6b02f01f29985"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 2,
+      "path": "assets/female/face-3_hair-2.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        196,
+        335
+      ],
+      "sha256": "65c82c6578e3269fc0506336bf27ce2cf09bcd0c1e39163836b5714bee9b7fe9"
+    },
+    {
+      "gender": "female",
+      "face": 3,
+      "hair": 3,
+      "path": "assets/female/face-3_hair-3.png",
+      "status": "review-only",
+      "canvas": [
+        256,
+        384
+      ],
+      "native_content_crop": [
+        193,
+        335
+      ],
+      "sha256": "c5046a626ad6ec4c4f457cd77e4c4475e167e48a4fb882041199f59833f3dd47"
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import {
 } from '../data/guildRewards';
 import { addGameplayReward } from '../data/progression';
 import type { ChestType } from '@rpg/game-engine';
+import type { TravelerFace, TravelerHair } from '../data/traveler-visuals';
 import {
   grantChest,
   openChestLocal,
@@ -115,8 +116,11 @@ export async function registerTraveler(
   appearance: Appearance,
   bodyType: 'male' | 'female' = 'male',
   authenticatedUserId: string | null | undefined = undefined,
+  customization: { face: TravelerFace; hair: TravelerHair } = { face: 1, hair: 1 },
 ): Promise<string | null> {
   try {
+    if (![1, 2, 3].includes(customization.face) || ![1, 2, 3].includes(customization.hair))
+      return 'Escolha um rosto e um cabelo disponíveis para continuar.';
     if (!authenticatedUserId)
       return 'Entre em sua conta para criar e salvar seu herói.';
 
@@ -144,6 +148,8 @@ export async function registerTraveler(
       new Date().toISOString(),
     );
     traveler.avatar.gender = bodyType;
+    traveler.avatar.face = customization.face;
+    traveler.avatar.hair = customization.hair;
 
     const result = await createOnlineTraveler(verifiedUser.id, traveler);
     refresh();

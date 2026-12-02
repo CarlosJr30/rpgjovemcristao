@@ -6,7 +6,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   const selectedGender = typeof params.gender === 'string' && isTravelerIdentity(params.gender) ? params.gender : null;
   return (
     <ReleaseAccess>
-      <CreateScreen selectedGender={selectedGender} />
+      <CreateScreen key={selectedGender ?? 'none'} selectedGender={selectedGender} />
     </ReleaseAccess>
   );
 }

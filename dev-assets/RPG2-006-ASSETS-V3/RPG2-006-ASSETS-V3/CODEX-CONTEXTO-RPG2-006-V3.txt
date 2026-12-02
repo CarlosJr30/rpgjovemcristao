@@ -1,0 +1,17 @@
+RPG2-006-ASSETS-V3
+
+Conteúdo:
+- 18 PNGs individuais com transparência real, 512x768 cada.
+- 9 combinações masculinas em male/ e 9 femininas em female/.
+- Convenção: {gender}_face{1-3}_hair{1-3}.png.
+- Prévias: previews/preview-male.jpg e previews/preview-female.jpg.
+
+Contexto para Codex (Luna Low, testes mínimos):
+- Objetivo: integrar os 18 assets oficiais de personalização do viajante em /journey/create.
+- Preservar rigorosamente fluxo e persistência atuais.
+- Usar Luna Low por padrão.
+- Testar somente o imprescindível: checks focados da rota /journey/create, seleção/persistência de gender, face e hair; smoke local HTTP 200 da rota masculina e feminina; lint direcionado apenas nos arquivos alterados.
+- Não executar suíte completa se os checks focados e lint direcionado passarem.
+- Não alterar gameplay, Supabase remoto, Vercel ou produção.
+- Manter variantes antigas preservadas, sem apagá-las.
+- Garantir mapeamento correto entre miniaturas e preview principal.
