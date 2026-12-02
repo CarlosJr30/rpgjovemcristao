@@ -13,6 +13,8 @@ import { startLocalAuthSimulator } from '../fixtures/local-auth-http-server.mjs'
 const origin = 'http://127.0.0.1:3199';
 function sanitizeDiagnostic(value) {
   return String(value ?? '')
+    .replace(/(?:https?:\/)?\/?127\.0\.0\.1:3202(\/auth\/v1\/user|\/rest\/v1\/rpc\/guild_scoped_status)(?![\w/-])/g, 'local-api $1')
+    .replace(/\/rest\/v1\/rpc\/guild_scoped_status/g, ' RPC guild_scoped_status')
     .replace(/\b(?:set-cookie|cookie|authorization)\s*[:=][^\r\n]*/gi, '[redacted header]')
     .replace(/\b(?:Bearer|Basic)\s+[^\s"',;]+/gi, '[redacted authorization]')
     .replace(/\b(?:[\w.-]*(?:token|secret|password|api[_-]?key|session)[\w.-]*)["']?\s*[:=]\s*(?:"[^"]*"|'[^']*'|[^\s,;}"']+)/gi, '[redacted credential]')
@@ -23,8 +25,12 @@ function sanitizeDiagnostic(value) {
 }
 
 const nativeBackend = process.argv.includes('--native-backend');
+let apiTrace = [];
 const simulator = nativeBackend
-  ? await startLocalAuthSimulator({ guildRole: 'member' })
+  ? await startLocalAuthSimulator({
+      guildRole: 'member',
+      observe(event) { apiTrace.push(event); },
+    })
   : null;
 const settledOnly = process.argv.includes('--settled-only');
 const outputOption = process.argv.indexOf('--output');
@@ -72,6 +78,7 @@ for (const [engine, launcher] of [
     for (const cell of cases)
       for (let repeat = 0; repeat < cell.repeats; repeat++) {
         let activeStep = 'setup';
+        apiTrace = [];
         const run = {
           engine,
           ...cell,
@@ -185,6 +192,8 @@ for (const [engine, launcher] of [
             navigation: cell.navigation,
             repeat,
             ...failure,
+            at: Date.now(),
+            recentApiEvents: apiTrace.slice(-12),
           }));
         });
         page.on('requestfailed', (req) =>

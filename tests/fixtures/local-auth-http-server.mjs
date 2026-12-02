@@ -14,6 +14,22 @@ export async function startLocalAuthSimulator(options = {}) {
     options,
   );
   const server = createServer(async (req, res) => {
+    const path = req.url?.split('?')[0];
+    if (options.observe && (path === '/auth/v1/user' || path === '/rest/v1/rpc/guild_scoped_status')) {
+      const detail = {
+        path,
+        method: req.method,
+        allowedOrigin: req.headers.origin === 'http://127.0.0.1:3199',
+      };
+      options.observe({ ...detail, at: Date.now(), event: 'received' });
+      res.once('close', () => options.observe({
+        ...detail,
+        at: Date.now(),
+        event: res.writableFinished ? 'response-finished' : 'connection-closed',
+        status: res.headersSent ? res.statusCode : null,
+        corsHeader: res.hasHeader('Access-Control-Allow-Origin'),
+      }));
+    }
     // Explicit local cross-origin contract for the simulator only.
     if (req.headers.origin !== 'http://127.0.0.1:3199') {
       res.writeHead(403);
